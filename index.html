@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Production Data Manager — កម្មវិធីគ្រប់គ្រងទិន្នន័យប្រចាំថ្ងៃ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <path d="M14 17.5h7M17.5 14v7" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title" data-i18n="appTitle">Daily Data Manager</h1>
+          <p class="brand-subtitle" data-i18n="appSubtitle">Production Scan &amp; Daily Report Tracking</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <button type="button" class="lang-btn active" data-lang="both">EN / ខ្មែរ</button>
+          <button type="button" class="lang-btn" data-lang="km">ខ្មែរ</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+
+        <button type="button" class="btn btn-icon" id="themeToggle" title="Toggle Light / Dark theme" aria-label="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke-linecap="round"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="btn btn-secondary" id="openImportBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+          <span data-i18n="importCsv">Import Excel / CSV</span>
+        </button>
+
+        <button type="button" class="btn btn-primary" id="openAddBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 5v14M5 12h14" stroke-linecap="round"></path>
+          </svg>
+          <span data-i18n="addRecord">Add Record</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI Summary Strip -->
+    <section class="kpi-grid" aria-label="Summary metrics">
+      <div class="kpi-card" id="kpiTotalCard" title="Click to show all records">
+        <div class="kpi-icon kpi-blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+            <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+            <path d="M9 12h6M9 16h4" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <div class="kpi-content">
+          <div class="kpi-label" data-i18n="kpiTotalRows">Matching Rows</div>
+          <div class="kpi-value" id="kpiRowsValue">0</div>
+          <div class="kpi-meta" id="kpiRowsMeta">of 0 total</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon kpi-indigo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"></path>
+          </svg>
+        </div>
+        <div class="kpi-content">
+          <div class="kpi-label" data-i18n="kpiOrderQty">Total Order Qty</div>
+          <div class="kpi-value" id="kpiOrderQtyValue">0</div>
+          <div class="kpi-meta" id="kpiCutQtyMeta">Cut Qty: 0</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon kpi-emerald">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M7 17 17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </div>
+        <div class="kpi-content">
+          <div class="kpi-label" data-i18n="kpiTypeSplit">IN / OUT Breakdown</div>
+          <div class="kpi-badges">
+            <button type="button" class="kpi-mini-pill pill-in" id="kpiInBtn" title="Filter IN rows">
+              <span class="dot"></span> IN: <strong id="kpiInCount">0</strong>
+            </button>
+            <button type="button" class="kpi-mini-pill pill-out" id="kpiOutBtn" title="Filter OUT rows">
+              <span class="dot"></span> OUT: <strong id="kpiOutCount">0</strong>
+            </button>
+          </div>
+          <div class="kpi-meta" id="kpiTypeQtyMeta">IN Qty: 0 · OUT Qty: 0</div>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-clickable" id="kpiAbnormalCard" title="Click to filter abnormal records">
+        <div class="kpi-icon kpi-amber">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <path d="M12 9v4M12 17h.01" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <div class="kpi-content">
+          <div class="kpi-label" data-i18n="kpiAbnormal">Abnormal Data</div>
+          <div class="kpi-value kpi-value-amber" id="kpiAbnormalValue">0</div>
+          <div class="kpi-meta" data-i18n="kpiAbnormalHint">Click to inspect</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Filter & Table Card -->
+    <main class="main-card">
+      <!-- Search / Filter Section -->
+      <section class="filter-section" aria-label="Search and filter controls">
+        <div class="filter-header">
+          <div class="filter-title-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+            </svg>
+            <h2 data-i18n="searchFilterTitle">Search / Filter data</h2>
+          </div>
+
+          <div class="filter-header-tools">
+            <div class="dropdown-wrap">
+              <button type="button" class="btn btn-ghost btn-sm" id="columnsToggleBtn" aria-expanded="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 3v18M3 9h18M3 15h18"></path>
+                  <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                </svg>
+                <span data-i18n="columnsBtn">Columns</span>
+              </button>
+              <div class="columns-popover" id="columnsPopover" hidden>
+                <div class="popover-title" data-i18n="toggleColumns">Show / Hide Columns</div>
+                <div class="popover-list" id="columnsList"></div>
+                <div class="popover-footer">
+                  <button type="button" class="btn btn-ghost btn-xs" id="showAllColsBtn" data-i18n="showAll">Show all</button>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-ghost btn-sm" id="resetSampleBtn" title="Restore initial sample dataset">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="M3 3v5h5" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+              <span data-i18n="resetDemo">Reset Sample</span>
+            </button>
+          </div>
+        </div>
+
+        <form class="filter-grid" id="topFilterForm" autocomplete="off">
+          <div class="field">
+            <label for="filterPo" class="sr-only">PO Number</label>
+            <div class="input-with-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3" stroke-linecap="round"></path>
+              </svg>
+              <input type="text" id="filterPo" placeholder="PO Number" data-i18n-placeholder="phPo" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="filterStyle" class="sr-only">Style</label>
+            <input type="text" id="filterStyle" placeholder="Style" data-i18n-placeholder="phStyle" />
+          </div>
+
+          <div class="field">
+            <label for="filterType" class="sr-only">Type</label>
+            <select id="filterType">
+              <option value="ALL" data-i18n="optAllTypes">-- All types --</option>
+              <option value="IN">IN</option>
+              <option value="OUT">OUT</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="filterDateFrom" class="sr-only">Date from</label>
+            <input type="date" id="filterDateFrom" title="From date" />
+          </div>
+
+          <div class="field">
+            <label for="filterDateTo" class="sr-only">Date to</label>
+            <input type="date" id="filterDateTo" title="To date" />
+          </div>
+
+          <div class="field field-wide">
+            <label for="filterAbnormal" class="sr-only">Abnormal data</label>
+            <select id="filterAbnormal">
+              <option value="ALL" data-i18n="optAbnAll">Abnormal data: show all</option>
+              <option value="ABNORMAL" data-i18n="optAbnOnly">Abnormal data: abnormal only</option>
+              <option value="NORMAL" data-i18n="optAbnNormal">Abnormal data: normal only</option>
+            </select>
+          </div>
+
+          <div class="filter-buttons">
+            <button type="submit" class="btn btn-primary" id="searchBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3" stroke-linecap="round"></path>
+              </svg>
+              <span data-i18n="searchBtn">Search</span>
+            </button>
+            <button type="button" class="btn btn-outline-primary" id="clearFiltersBtn" data-i18n="clearFilters">Clear filters</button>
+          </div>
+        </form>
+
+        <!-- Action / Export & Status Row -->
+        <div class="toolbar-row">
+          <div class="toolbar-left">
+            <button type="button" class="btn btn-excel" id="exportExcelBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+              <span data-i18n="exportExcel">Export Excel</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="exportCsvBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <path d="M14 2v6h6M8 13h8M8 17h5" stroke-linecap="round"></path>
+              </svg>
+              <span>CSV</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="printBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+              <span data-i18n="printBtn">Print</span>
+            </button>
+            <button type="button" class="btn btn-danger-ghost btn-sm" id="deleteSelectedBtn" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              </svg>
+              <span id="deleteSelectedLabel">Delete (0)</span>
+            </button>
+          </div>
+
+          <div class="toolbar-right">
+            <label class="toggle-inline" title="Highlight rows with missing fields or 0 qty">
+              <input type="checkbox" id="highlightAbnormalToggle" checked />
+              <span data-i18n="highlightAbnormal">Highlight abnormal</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="status-line">
+          <div class="status-text" id="statusText">Found 0 rows in total · Data as of --:--:--</div>
+          <div class="active-chips" id="activeChips"></div>
+        </div>
+      </section>
+
+      <!-- Data Table -->
+      <section class="table-wrapper" id="tableWrapper">
+        <table class="data-table" id="dataTable">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+          <tfoot id="tableFoot"></tfoot>
+        </table>
+        <div class="empty-state" id="emptyState" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5M8 11h6" stroke-linecap="round"></path>
+          </svg>
+          <h3 data-i18n="emptyTitle">No matching records found</h3>
+          <p data-i18n="emptyDesc">Try clearing your filters or add a new daily record.</p>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="emptyClearBtn" data-i18n="clearFilters">Clear filters</button>
+        </div>
+      </section>
+
+      <!-- Pagination / Table Footer Controls -->
+      <footer class="pagination-bar">
+        <div class="page-size-wrap">
+          <label for="pageSizeSelect" data-i18n="rowsPerPage">Rows per page:</label>
+          <select id="pageSizeSelect">
+            <option value="25">25</option>
+            <option value="50" selected>50</option>
+            <option value="100">100</option>
+            <option value="ALL" data-i18n="allRows">All</option>
+          </select>
+        </div>
+        <div class="page-info" id="pageInfo">Page 1 of 1</div>
+        <div class="page-controls">
+          <button type="button" class="btn btn-secondary btn-xs" id="prevPageBtn" disabled>← Prev</button>
+          <button type="button" class="btn btn-secondary btn-xs" id="nextPageBtn" disabled>Next →</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Add / Edit Record Modal -->
+  <div class="modal-backdrop" id="recordModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="recordModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="recordModalTitle">Add New Record</h2>
+          <p class="modal-subtitle" data-i18n="modalRecordHint">Enter daily production scan details below.</p>
+        </div>
+        <button type="button" class="btn btn-icon modal-close" data-close="recordModal" aria-label="Close">×</button>
+      </div>
+      <form id="recordForm">
+        <div class="modal-body">
+          <div class="abnormal-banner" id="modalAbnormalBanner" hidden>
+            <strong>⚠ Abnormal Data Detected:</strong> <span id="modalAbnormalReasons"></span>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="fType">Type *</label>
+              <select id="fType" required>
+                <option value="OUT">OUT</option>
+                <option value="IN">IN</option>
+              </select>
+            </div>
+            <div class="form-group form-span-2">
+              <label for="fTimestamp">TimeStamp *</label>
+              <div class="input-action-row">
+                <input type="text" id="fTimestamp" placeholder="YYYY-MM-DD HH:mm:ss" required />
+                <button type="button" class="btn btn-secondary btn-sm" id="fillNowBtn">Now</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="fMcNo">M/C No</label>
+              <input type="text" id="fMcNo" placeholder="e.g. D" />
+            </div>
+            <div class="form-group">
+              <label for="fSection">Section</label>
+              <input type="text" id="fSection" placeholder="e.g. SEW-01" />
+            </div>
+            <div class="form-group">
+              <label for="fPoNumber">PO Number</label>
+              <input type="text" id="fPoNumber" placeholder="e.g. 4502552815" />
+            </div>
+            <div class="form-group">
+              <label for="fPoItem">PoItem</label>
+              <input type="text" id="fPoItem" placeholder="e.g. 1" />
+            </div>
+            <div class="form-group">
+              <label for="fActualSew">ActualSew</label>
+              <input type="text" id="fActualSew" placeholder="e.g. 1412" />
+            </div>
+            <div class="form-group">
+              <label for="fActualFactory">Actual Factory</label>
+              <input type="text" id="fActualFactory" placeholder="e.g. 1412" />
+            </div>
+            <div class="form-group">
+              <label for="fStyle">Style</label>
+              <input type="text" id="fStyle" placeholder="e.g. S2715KSWI356" />
+            </div>
+            <div class="form-group">
+              <label for="fCombi">Combi</label>
+              <input type="text" id="fCombi" placeholder="e.g. LH4708" />
+            </div>
+            <div class="form-group">
+              <label for="fJobno">Jobno</label>
+              <input type="text" id="fJobno" placeholder="e.g. SOKK26ADC0276" />
+            </div>
+            <div class="form-group">
+              <label for="fSalesOrder">Sales Order</label>
+              <input type="text" id="fSalesOrder" placeholder="e.g. 1000589219" />
+            </div>
+            <div class="form-group">
+              <label for="fSoLi">SO Li</label>
+              <input type="text" id="fSoLi" placeholder="e.g. 120" />
+            </div>
+            <div class="form-group">
+              <label for="fTSize">TSize</label>
+              <input type="text" id="fTSize" placeholder="e.g. 92" />
+            </div>
+            <div class="form-group">
+              <label for="fCSize">CSize</label>
+              <input type="text" id="fCSize" placeholder="e.g. 92" />
+            </div>
+            <div class="form-group">
+              <label for="fOrderQty">Order Qty</label>
+              <input type="number" id="fOrderQty" min="0" step="1" value="0" />
+            </div>
+            <div class="form-group">
+              <label for="fCutQty">Cut Qty</label>
+              <input type="number" id="fCutQty" min="0" step="1" value="0" />
+            </div>
+            <div class="form-group form-span-3">
+              <label for="fRemark">Remark / Note</label>
+              <input type="text" id="fRemark" placeholder="Optional note or reason..." />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="recordModal" data-i18n="cancelBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveRecordBtn" data-i18n="saveBtn">Save Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Import Excel / CSV Modal -->
+  <div class="modal-backdrop" id="importModal" hidden>
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="importModalTitle" data-i18n="importTitle">Import Excel / CSV Data</h2>
+          <p class="modal-subtitle" data-i18n="importHint">Supports .xlsx, .xls (XML/HTML), .csv, and .tsv — runs 100% offline.</p>
+        </div>
+        <button type="button" class="btn btn-icon modal-close" data-close="importModal" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="dropzone" id="csvDropzone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+          <p><strong data-i18n="dropChoose">Click to choose Excel / CSV file</strong> <span data-i18n="orDrag">or drag &amp; drop here</span></p>
+          <div class="format-badges">
+            <span class="fmt-badge">.XLSX</span>
+            <span class="fmt-badge">.XLS</span>
+            <span class="fmt-badge">.CSV</span>
+            <span class="fmt-badge">.TSV</span>
+          </div>
+          <small id="selectedFileLabel">No file selected</small>
+          <input type="file" id="csvFileInput" accept=".xlsx,.xlsm,.xls,.csv,.tsv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden />
+        </div>
+
+        <div class="import-status" id="importStatus" hidden></div>
+
+        <!-- Parsed Workbook Controls -->
+        <div class="import-parsed-panel" id="importParsedPanel" hidden>
+          <div class="import-controls-grid">
+            <div class="form-group">
+              <label for="importSheetSelect" data-i18n="sheetLabel">Worksheet / Sheet</label>
+              <select id="importSheetSelect"></select>
+            </div>
+            <div class="form-group">
+              <label for="importDefaultType" data-i18n="defaultTypeLabel">Default Type (if column missing)</label>
+              <select id="importDefaultType">
+                <option value="OUT">OUT</option>
+                <option value="IN">IN</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="importModeSelect" data-i18n="importModeLabel">Import Mode</label>
+              <select id="importModeSelect">
+                <option value="replace" data-i18n="importReplace">Replace all rows</option>
+                <option value="append" data-i18n="importAppend">Append to existing rows</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="import-summary-bar" id="importSummaryBar"></div>
+
+          <details class="mapping-details" id="mappingDetails">
+            <summary data-i18n="mappingSummary">Column Mapping (Auto-matched — click to customize)</summary>
+            <div class="mapping-grid" id="mappingGrid"></div>
+          </details>
+
+          <div class="preview-wrap">
+            <div class="preview-title" data-i18n="previewTitle">Preview (first 5 rows)</div>
+            <div class="preview-scroll">
+              <table class="preview-table" id="importPreviewTable"></table>
+            </div>
+          </div>
+        </div>
+
+        <div class="import-template-row">
+          <button type="button" class="btn btn-ghost btn-sm" id="downloadTemplateBtn">
+            ↓ <span data-i18n="downloadTemplate">Download CSV Template</span>
+          </button>
+          <span class="template-hint" data-i18n="autoDetectHint">Auto-detects both Production Scan &amp; SAP/LC Excel headers (like LC Nov.1.xlsx).</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close="importModal" data-i18n="cancelBtn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmImportBtn" disabled data-i18n="importNow">Import Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="importer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
