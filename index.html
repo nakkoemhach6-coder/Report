@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Daily Production Data Manager — កម្មវិធីគ្រប់គ្រងទិន្នន័យប្រចាំថ្ងៃ</title>
+  <title>LC Daily Data Manager — កម្មវិធីគ្រប់គ្រងទិន្នន័យប្រចាំថ្ងៃ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=2" />
 </head>
 <body>
   <div class="app-shell">
@@ -26,8 +26,8 @@
           </svg>
         </div>
         <div>
-          <h1 class="brand-title" data-i18n="appTitle">Daily Data Manager</h1>
-          <p class="brand-subtitle" data-i18n="appSubtitle">Production Scan &amp; Daily Report Tracking</p>
+          <h1 class="brand-title" data-i18n="appTitle">LC Daily Data Manager</h1>
+          <p class="brand-subtitle" data-i18n="appSubtitle">LC Nov.1 Format · Production &amp; Shipment Tracking</p>
         </div>
       </div>
 
@@ -89,29 +89,26 @@
           </svg>
         </div>
         <div class="kpi-content">
-          <div class="kpi-label" data-i18n="kpiOrderQty">Total Order Qty</div>
-          <div class="kpi-value" id="kpiOrderQtyValue">0</div>
-          <div class="kpi-meta" id="kpiCutQtyMeta">Cut Qty: 0</div>
+          <div class="kpi-label" data-i18n="kpiTotalQty">Total Qty</div>
+          <div class="kpi-value" id="kpiQtyValue">0</div>
+          <div class="kpi-meta" id="kpiQtyMeta">Avg: 0 / row</div>
         </div>
       </div>
 
       <div class="kpi-card">
         <div class="kpi-icon kpi-emerald">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M7 17 17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"></path>
+            <path d="M4 6h16M4 12h10M4 18h6" stroke-linecap="round"></path>
+            <circle cx="18" cy="15" r="3"></circle>
           </svg>
         </div>
         <div class="kpi-content">
-          <div class="kpi-label" data-i18n="kpiTypeSplit">IN / OUT Breakdown</div>
+          <div class="kpi-label" data-i18n="kpiUniqueOrders">Unique PO / Styles</div>
           <div class="kpi-badges">
-            <button type="button" class="kpi-mini-pill pill-in" id="kpiInBtn" title="Filter IN rows">
-              <span class="dot"></span> IN: <strong id="kpiInCount">0</strong>
-            </button>
-            <button type="button" class="kpi-mini-pill pill-out" id="kpiOutBtn" title="Filter OUT rows">
-              <span class="dot"></span> OUT: <strong id="kpiOutCount">0</strong>
-            </button>
+            <span class="kpi-mini-pill pill-in">PO: <strong id="kpiPoCount">0</strong></span>
+            <span class="kpi-mini-pill pill-blue">Style: <strong id="kpiStyleCount">0</strong></span>
           </div>
-          <div class="kpi-meta" id="kpiTypeQtyMeta">IN Qty: 0 · OUT Qty: 0</div>
+          <div class="kpi-meta" id="kpiSoMeta">Sales Orders: 0</div>
         </div>
       </div>
 
@@ -152,9 +149,10 @@
                 <span data-i18n="columnsBtn">Columns</span>
               </button>
               <div class="columns-popover" id="columnsPopover" hidden>
-                <div class="popover-title" data-i18n="toggleColumns">Show / Hide Columns</div>
+                <div class="popover-title" data-i18n="toggleColumns">Show / Hide Columns (39)</div>
                 <div class="popover-list" id="columnsList"></div>
                 <div class="popover-footer">
+                  <button type="button" class="btn btn-ghost btn-xs" id="showCoreColsBtn" data-i18n="coreCols">Core only</button>
                   <button type="button" class="btn btn-ghost btn-xs" id="showAllColsBtn" data-i18n="showAll">Show all</button>
                 </div>
               </div>
@@ -188,22 +186,20 @@
           </div>
 
           <div class="field">
-            <label for="filterType" class="sr-only">Type</label>
-            <select id="filterType">
-              <option value="ALL" data-i18n="optAllTypes">-- All types --</option>
-              <option value="IN">IN</option>
-              <option value="OUT">OUT</option>
+            <label for="filterSeason" class="sr-only">Season</label>
+            <select id="filterSeason">
+              <option value="ALL" data-i18n="optAllSeasons">-- All Seasons --</option>
             </select>
           </div>
 
           <div class="field">
-            <label for="filterDateFrom" class="sr-only">Date from</label>
-            <input type="date" id="filterDateFrom" title="From date" />
+            <label for="filterDateFrom" class="sr-only">DeliveryDate from</label>
+            <input type="date" id="filterDateFrom" title="DeliveryDate from" />
           </div>
 
           <div class="field">
-            <label for="filterDateTo" class="sr-only">Date to</label>
-            <input type="date" id="filterDateTo" title="To date" />
+            <label for="filterDateTo" class="sr-only">DeliveryDate to</label>
+            <input type="date" id="filterDateTo" title="DeliveryDate to" />
           </div>
 
           <div class="field field-wide">
@@ -259,7 +255,7 @@
           </div>
 
           <div class="toolbar-right">
-            <label class="toggle-inline" title="Highlight rows with missing fields or 0 qty">
+            <label class="toggle-inline" title="Highlight rows with missing key fields or Qty = 0">
               <input type="checkbox" id="highlightAbnormalToggle" checked />
               <span data-i18n="highlightAbnormal">Highlight abnormal</span>
             </label>
@@ -285,7 +281,7 @@
             <path d="m20 20-3.5-3.5M8 11h6" stroke-linecap="round"></path>
           </svg>
           <h3 data-i18n="emptyTitle">No matching records found</h3>
-          <p data-i18n="emptyDesc">Try clearing your filters or add a new daily record.</p>
+          <p data-i18n="emptyDesc">Try clearing your filters or import your LC Nov.1.xlsx file.</p>
           <button type="button" class="btn btn-outline-primary btn-sm" id="emptyClearBtn" data-i18n="clearFilters">Clear filters</button>
         </div>
       </section>
@@ -312,11 +308,11 @@
 
   <!-- Add / Edit Record Modal -->
   <div class="modal-backdrop" id="recordModal" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="recordModalTitle">
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="recordModalTitle">
       <div class="modal-header">
         <div>
           <h2 id="recordModalTitle">Add New Record</h2>
-          <p class="modal-subtitle" data-i18n="modalRecordHint">Enter daily production scan details below.</p>
+          <p class="modal-subtitle" data-i18n="modalRecordHint">Enter LC Nov.1 order details below.</p>
         </div>
         <button type="button" class="btn btn-icon modal-close" data-close="recordModal" aria-label="Close">×</button>
       </div>
@@ -325,86 +321,7 @@
           <div class="abnormal-banner" id="modalAbnormalBanner" hidden>
             <strong>⚠ Abnormal Data Detected:</strong> <span id="modalAbnormalReasons"></span>
           </div>
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="fType">Type *</label>
-              <select id="fType" required>
-                <option value="OUT">OUT</option>
-                <option value="IN">IN</option>
-              </select>
-            </div>
-            <div class="form-group form-span-2">
-              <label for="fTimestamp">TimeStamp *</label>
-              <div class="input-action-row">
-                <input type="text" id="fTimestamp" placeholder="YYYY-MM-DD HH:mm:ss" required />
-                <button type="button" class="btn btn-secondary btn-sm" id="fillNowBtn">Now</button>
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="fMcNo">M/C No</label>
-              <input type="text" id="fMcNo" placeholder="e.g. D" />
-            </div>
-            <div class="form-group">
-              <label for="fSection">Section</label>
-              <input type="text" id="fSection" placeholder="e.g. SEW-01" />
-            </div>
-            <div class="form-group">
-              <label for="fPoNumber">PO Number</label>
-              <input type="text" id="fPoNumber" placeholder="e.g. 4502552815" />
-            </div>
-            <div class="form-group">
-              <label for="fPoItem">PoItem</label>
-              <input type="text" id="fPoItem" placeholder="e.g. 1" />
-            </div>
-            <div class="form-group">
-              <label for="fActualSew">ActualSew</label>
-              <input type="text" id="fActualSew" placeholder="e.g. 1412" />
-            </div>
-            <div class="form-group">
-              <label for="fActualFactory">Actual Factory</label>
-              <input type="text" id="fActualFactory" placeholder="e.g. 1412" />
-            </div>
-            <div class="form-group">
-              <label for="fStyle">Style</label>
-              <input type="text" id="fStyle" placeholder="e.g. S2715KSWI356" />
-            </div>
-            <div class="form-group">
-              <label for="fCombi">Combi</label>
-              <input type="text" id="fCombi" placeholder="e.g. LH4708" />
-            </div>
-            <div class="form-group">
-              <label for="fJobno">Jobno</label>
-              <input type="text" id="fJobno" placeholder="e.g. SOKK26ADC0276" />
-            </div>
-            <div class="form-group">
-              <label for="fSalesOrder">Sales Order</label>
-              <input type="text" id="fSalesOrder" placeholder="e.g. 1000589219" />
-            </div>
-            <div class="form-group">
-              <label for="fSoLi">SO Li</label>
-              <input type="text" id="fSoLi" placeholder="e.g. 120" />
-            </div>
-            <div class="form-group">
-              <label for="fTSize">TSize</label>
-              <input type="text" id="fTSize" placeholder="e.g. 92" />
-            </div>
-            <div class="form-group">
-              <label for="fCSize">CSize</label>
-              <input type="text" id="fCSize" placeholder="e.g. 92" />
-            </div>
-            <div class="form-group">
-              <label for="fOrderQty">Order Qty</label>
-              <input type="number" id="fOrderQty" min="0" step="1" value="0" />
-            </div>
-            <div class="form-group">
-              <label for="fCutQty">Cut Qty</label>
-              <input type="number" id="fCutQty" min="0" step="1" value="0" />
-            </div>
-            <div class="form-group form-span-3">
-              <label for="fRemark">Remark / Note</label>
-              <input type="text" id="fRemark" placeholder="Optional note or reason..." />
-            </div>
-          </div>
+          <div class="form-grid" id="recordFormGrid"></div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-close="recordModal" data-i18n="cancelBtn">Cancel</button>
@@ -444,17 +361,10 @@
 
         <!-- Parsed Workbook Controls -->
         <div class="import-parsed-panel" id="importParsedPanel" hidden>
-          <div class="import-controls-grid">
+          <div class="import-controls-grid import-controls-2">
             <div class="form-group">
               <label for="importSheetSelect" data-i18n="sheetLabel">Worksheet / Sheet</label>
               <select id="importSheetSelect"></select>
-            </div>
-            <div class="form-group">
-              <label for="importDefaultType" data-i18n="defaultTypeLabel">Default Type (if column missing)</label>
-              <select id="importDefaultType">
-                <option value="OUT">OUT</option>
-                <option value="IN">IN</option>
-              </select>
             </div>
             <div class="form-group">
               <label for="importModeSelect" data-i18n="importModeLabel">Import Mode</label>
@@ -484,7 +394,7 @@
           <button type="button" class="btn btn-ghost btn-sm" id="downloadTemplateBtn">
             ↓ <span data-i18n="downloadTemplate">Download CSV Template</span>
           </button>
-          <span class="template-hint" data-i18n="autoDetectHint">Auto-detects both Production Scan &amp; SAP/LC Excel headers (like LC Nov.1.xlsx).</span>
+          <span class="template-hint" data-i18n="autoDetectHint">Matches all 39 exact headers from LC Nov.1.xlsx automatically.</span>
         </div>
       </div>
       <div class="modal-footer">
@@ -497,7 +407,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="importer.js"></script>
-  <script src="app.js"></script>
+  <script src="importer.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

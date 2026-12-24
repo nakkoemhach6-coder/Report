@@ -1,28 +1,28 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "daily_report_records_v1";
-  const PREFS_KEY = "daily_report_prefs_v1";
+  const STORAGE_KEY = "lc_report_records_v2";
+  const PREFS_KEY = "lc_report_prefs_v2";
 
   // ---------------------------------------------------------------------------
   // Translations (EN / Khmer / Both)
   // ---------------------------------------------------------------------------
   const I18N = {
     appTitle: {
-      en: "Daily Data Manager",
-      km: "កម្មវិធីគ្រប់គ្រងទិន្នន័យប្រចាំថ្ងៃ",
-      both: "Daily Data Manager · គ្រប់គ្រងទិន្នន័យប្រចាំថ្ងៃ",
+      en: "LC Daily Data Manager",
+      km: "កម្មវិធីគ្រប់គ្រងទិន្នន័យ LC ប្រចាំថ្ងៃ",
+      both: "LC Daily Data Manager · គ្រប់គ្រងទិន្នន័យប្រចាំថ្ងៃ",
     },
     appSubtitle: {
-      en: "Production Scan & Daily Report Tracking",
-      km: "តាមដានការស្កេនផលិតកម្ម និងរបាយការណ៍ប្រចាំថ្ងៃ",
-      both: "Production Scan & Daily Report Tracking",
+      en: "LC Nov.1 Format · Production & Shipment Tracking",
+      km: "ទម្រង់ LC Nov.1 · តាមដានការផលិត និងការដឹកជញ្ជូន",
+      both: "LC Nov.1 Format · Production & Shipment Tracking",
     },
     importCsv: { en: "Import Excel / CSV", km: "នាំចូល Excel / CSV", both: "Import Excel / CSV" },
     addRecord: { en: "Add Record", km: "បន្ថែមទិន្នន័យ", both: "Add Record · បន្ថែម" },
-    kpiTotalRows: { en: "Matching Rows", km: "ចំនួនជួរដែលត្រូវគ្នា", both: "Matching Rows · ជួរត្រូវគ្នា" },
-    kpiOrderQty: { en: "Total Order Qty", km: "បរិមាណ Order សរុប", both: "Total Order Qty · សរុប" },
-    kpiTypeSplit: { en: "IN / OUT Breakdown", km: "ចំនួន IN / OUT", both: "IN / OUT Breakdown" },
+    kpiTotalRows: { en: "Matching Rows", km: "ចំនួនជួរត្រូវគ្នា", both: "Matching Rows · ជួរត្រូវគ្នា" },
+    kpiTotalQty: { en: "Total Qty", km: "បរិមាណ Qty សរុប", both: "Total Qty · បរិមាណសរុប" },
+    kpiUniqueOrders: { en: "Unique PO / Styles", km: "PO / Style សរុប", both: "Unique PO / Styles" },
     kpiAbnormal: { en: "Abnormal Data", km: "ទិន្នន័យខុសប្រក្រតី", both: "Abnormal · ខុសប្រក្រតី" },
     kpiAbnormalHint: { en: "Click to inspect", km: "ចុចដើម្បីពិនិត្យ", both: "Click to inspect · ចុចពិនិត្យ" },
     searchFilterTitle: {
@@ -31,12 +31,13 @@
       both: "Search / Filter data · ស្វែងរក និងច្រោះទិន្នន័យ",
     },
     columnsBtn: { en: "Columns", km: "ជួរឈរ", both: "Columns" },
-    toggleColumns: { en: "Show / Hide Columns", km: "បង្ហាញ / លាក់ជួរឈរ", both: "Show / Hide Columns" },
+    toggleColumns: { en: "Show / Hide Columns (39)", km: "បង្ហាញ / លាក់ជួរឈរ (39)", both: "Show / Hide Columns (39)" },
+    coreCols: { en: "Core only", km: "ជួរសំខាន់ៗ", both: "Core only" },
     showAll: { en: "Show all", km: "បង្ហាញទាំងអស់", both: "Show all" },
     resetDemo: { en: "Reset Sample", km: "កំណត់គំរូឡើងវិញ", both: "Reset Sample" },
     phPo: { en: "PO Number", km: "លេខ PO", both: "PO Number" },
     phStyle: { en: "Style", km: "Style / ម៉ូដ", both: "Style" },
-    optAllTypes: { en: "-- All types --", km: "-- ប្រភេទទាំងអស់ --", both: "-- All types --" },
+    optAllSeasons: { en: "-- All Seasons --", km: "-- Season ទាំងអស់ --", both: "-- All Seasons --" },
     optAbnAll: {
       en: "Abnormal data: show all",
       km: "ទិន្នន័យខុសប្រក្រតី: បង្ហាញទាំងអស់",
@@ -59,16 +60,16 @@
     highlightAbnormal: { en: "Highlight abnormal", km: "បន្លិចទិន្នន័យខុសប្រក្រតី", both: "Highlight abnormal" },
     emptyTitle: { en: "No matching records found", km: "មិនមានទិន្នន័យត្រូវគ្នាទេ", both: "No matching records found" },
     emptyDesc: {
-      en: "Try clearing your filters or add a new daily record.",
-      km: "សូមសាកល្បងលុបការច្រោះ ឬបន្ថែមទិន្នន័យថ្មី។",
-      both: "Try clearing your filters or add a new daily record.",
+      en: "Try clearing your filters or import your LC Nov.1.xlsx file.",
+      km: "សូមសាកល្បងលុបការច្រោះ ឬនាំចូលឯកសារ LC Nov.1.xlsx។",
+      both: "Try clearing your filters or import your LC Nov.1.xlsx file.",
     },
     rowsPerPage: { en: "Rows per page:", km: "ចំនួនជួរក្នុងមួយទំព័រ:", both: "Rows per page:" },
     allRows: { en: "All", km: "ទាំងអស់", both: "All" },
     modalRecordHint: {
-      en: "Enter daily production scan details below.",
-      km: "បំពេញព័ត៌មានទិន្នន័យផលិតកម្មប្រចាំថ្ងៃខាងក្រោម។",
-      both: "Enter daily production scan details below.",
+      en: "Enter LC Nov.1 order details below.",
+      km: "បំពេញព័ត៌មានទិន្នន័យ LC Nov.1 ខាងក្រោម។",
+      both: "Enter LC Nov.1 order details below.",
     },
     cancelBtn: { en: "Cancel", km: "បោះបង់", both: "Cancel" },
     saveBtn: { en: "Save Record", km: "រក្សាទុក", both: "Save Record" },
@@ -81,7 +82,6 @@
     dropChoose: { en: "Click to choose Excel / CSV file", km: "ចុចជ្រើសរើសឯកសារ Excel / CSV", both: "Click to choose Excel / CSV file" },
     orDrag: { en: "or drag & drop here", km: "ឬទាញទម្លាក់ទីនេះ", both: "or drag & drop here" },
     sheetLabel: { en: "Worksheet / Sheet", km: "សន្លឹកការងារ (Sheet)", both: "Worksheet / Sheet" },
-    defaultTypeLabel: { en: "Default Type (if missing)", km: "ប្រភេទលំនាំដើម (បើគ្មាន)", both: "Default Type (if missing)" },
     importModeLabel: { en: "Import Mode", km: "របៀបនាំចូល", both: "Import Mode" },
     importAppend: { en: "Append to existing rows", km: "បន្ថែមពីលើទិន្នន័យចាស់", both: "Append to existing rows" },
     importReplace: { en: "Replace all rows", km: "ជំនួសទិន្នន័យទាំងអស់", both: "Replace all rows" },
@@ -92,124 +92,203 @@
     },
     previewTitle: { en: "Preview (first 5 rows)", km: "មើលជាមុន (5 ជួរដំបូង)", both: "Preview (first 5 rows)" },
     autoDetectHint: {
-      en: "Auto-detects both Production Scan & SAP/LC Excel headers (like LC Nov.1.xlsx).",
-      km: "ស្គាល់ក្បាលជួរឈរស្វ័យប្រវត្តិ ទាំង Production Scan និង SAP/LC Excel (ដូចជា LC Nov.1.xlsx)។",
-      both: "Auto-detects both Production Scan & SAP/LC Excel headers (like LC Nov.1.xlsx).",
+      en: "Matches all 39 exact headers from LC Nov.1.xlsx automatically.",
+      km: "ផ្គូផ្គងក្បាលជួរឈរទាំង 39 ពី LC Nov.1.xlsx ដោយស្វ័យប្រវត្តិ។",
+      both: "Matches all 39 exact headers from LC Nov.1.xlsx automatically.",
     },
     downloadTemplate: { en: "Download CSV Template", km: "ទាញយកគំរូ CSV", both: "Download CSV Template" },
     importNow: { en: "Import Data", km: "នាំចូលទិន្នន័យ", both: "Import Data" },
   };
 
   // ---------------------------------------------------------------------------
-  // Table Column Definitions (matching reference screenshot + useful extras)
+  // Exact 39 Columns from LC Nov.1.xlsx (exact spelling & exact order)
   // ---------------------------------------------------------------------------
   const COLUMNS = [
-    { key: "type", label: "Type", type: "badge", sticky: "type", visible: true },
-    { key: "timestamp", label: "TimeStamp", type: "mono", visible: true },
-    { key: "mcNo", label: "M/C No", type: "text", visible: true },
-    { key: "section", label: "Section", type: "text", visible: true },
-    { key: "poNumber", label: "PO Number", type: "mono", requiredForNormal: true, visible: true },
-    { key: "poItem", label: "PoItem", type: "text", visible: true },
-    { key: "actualSew", label: "ActualSew", type: "mono", visible: true },
-    { key: "actualFactory", label: "Actual Factory", type: "mono", visible: true },
-    { key: "style", label: "Style", type: "text", requiredForNormal: true, visible: true },
-    { key: "combi", label: "Combi", type: "text", visible: true },
-    { key: "jobno", label: "Jobno", type: "mono", requiredForNormal: true, visible: true },
-    { key: "salesOrder", label: "Sales Order", type: "mono", requiredForNormal: true, visible: true },
-    { key: "soLi", label: "SO Li", type: "mono", visible: true },
-    { key: "tSize", label: "TSize", type: "text", visible: true },
-    { key: "cSize", label: "CSize", type: "text", visible: true },
-    { key: "orderQty", label: "Order Qty", type: "number", sum: true, visible: true },
-    { key: "cutQty", label: "Cut Qty", type: "number", sum: true, visible: true },
-    { key: "deliveryDate", label: "Delivery Date", type: "mono", visible: false, optional: true },
-    { key: "prodOrder", label: "Prod Order", type: "mono", visible: false, optional: true },
-    { key: "shipTo", label: "ShipTo", type: "text", visible: false, optional: true },
-    { key: "shipMode", label: "ShipMode", type: "text", visible: false, optional: true },
-    { key: "season", label: "Season", type: "text", visible: false, optional: true },
-    { key: "buyNumber", label: "Buy Number", type: "mono", visible: false, optional: true },
-    { key: "remark", label: "Remark", type: "remark", visible: true },
+    { key: "mark", label: "Mark", type: "text", core: true, group: "Order Info" },
+    { key: "packingNo", label: "Packing No", type: "mono", core: true, group: "Order Info" },
+    { key: "deliveryDate", label: "DeliveryDate", type: "mono", core: true, group: "Order Info" },
+    { key: "deliveryDateShipment", label: "DeliveryDate(Shipment)", type: "mono", core: false, group: "Order Info" },
+    { key: "salesOrder", label: "Sales Order", type: "mono", core: true, requiredForNormal: true, group: "Order Info" },
+    { key: "li", label: "Li", type: "mono", core: true, group: "Order Info" },
+    { key: "poNumber", label: "PO Number", type: "mono", core: true, requiredForNormal: true, group: "Order Info" },
+    { key: "dateCompleted", label: "Date Completed", type: "mono", core: true, group: "Order Info" },
+    { key: "combi", label: "Combi", type: "text", core: true, group: "Order Info" },
+    { key: "poItem", label: "PoItem", type: "text", core: true, group: "Order Info" },
+    { key: "qty", label: "Qty", type: "number", sum: true, core: true, group: "Order Info" },
+    { key: "uom", label: "UOM", type: "text", core: true, group: "Order Info" },
+    { key: "fgStock", label: "FG Stock", type: "text", core: false, group: "Product & Logistics" },
+    { key: "fgGeneric", label: "FG(Generic)", type: "mono", core: false, group: "Product & Logistics" },
+    { key: "materialNumber", label: "Material Number", type: "mono", core: false, group: "Product & Logistics" },
+    { key: "shipTo", label: "ShipTo", type: "text", core: true, group: "Product & Logistics" },
+    { key: "shipMode", label: "ShipMode", type: "text", core: true, group: "Product & Logistics" },
+    { key: "productionOrder", label: "Production Order", type: "mono", core: true, group: "Product & Logistics" },
+    { key: "jobNo", label: "JobNo", type: "mono", core: true, requiredForNormal: true, group: "Product & Logistics" },
+    { key: "season", label: "Season", type: "text", core: true, group: "Product & Logistics" },
+    { key: "style", label: "Style", type: "text", core: true, requiredForNormal: true, group: "Product & Logistics" },
+    { key: "orderType", label: "OrderType", type: "badge-soft", core: true, group: "Product & Logistics" },
+    { key: "size", label: "Size", type: "text", core: true, group: "Product & Logistics" },
+    { key: "soliCategory", label: "SOLI Category", type: "text", core: false, group: "SAP & Reference" },
+    { key: "sapRefDoc", label: "SAPRefDoc", type: "mono", core: false, group: "SAP & Reference" },
+    { key: "sapRefItem", label: "SAPRefItem", type: "mono", core: false, group: "SAP & Reference" },
+    { key: "osapRefDoc", label: "OSAPRefDoc", type: "mono", core: false, group: "SAP & Reference" },
+    { key: "osapRefItem", label: "OSAPRefItem", type: "mono", core: false, group: "SAP & Reference" },
+    { key: "rejectReason", label: "Reject Reason", type: "text", core: false, group: "SAP & Reference" },
+    { key: "rejectDesc", label: "Reject Desc", type: "text", core: false, group: "SAP & Reference" },
+    { key: "changedLog", label: "Changed Log", type: "text", core: false, group: "SAP & Reference" },
+    { key: "deliveryNo", label: "DeliveryNo", type: "mono", core: false, group: "SAP & Reference" },
+    { key: "invoiceNo", label: "InvoiceNo", type: "mono", core: false, group: "SAP & Reference" },
+    { key: "custNoKnref", label: "CustNo(KNREF)", type: "mono", core: false, group: "SAP & Reference" },
+    { key: "custOrderNo", label: "Cust Order No", type: "mono", core: false, group: "SAP & Reference" },
+    { key: "orderReason", label: "OrderReason", type: "text", core: true, group: "SAP & Reference" },
+    { key: "fashionAttribute01", label: "FashionAttibute01", type: "text", core: false, group: "SAP & Reference" },
+    { key: "fashionAttribute02", label: "FashionAttibute02", type: "text", core: false, group: "SAP & Reference" },
+    { key: "buyNumber", label: "Buy Number", type: "mono", core: true, group: "SAP & Reference" },
   ];
 
-  // Auto-mapping aliases (supports both Production Scan & SAP/LC Excel files)
-  const HEADER_ALIASES = {
-    type: "type",
-    inout: "type",
-    timestamp: "timestamp",
-    datecompleted: "timestamp",
-    completeddate: "timestamp",
-    scandate: "timestamp",
-    date: "timestamp",
-    deliverydate: "deliveryDate",
-    deliverydateshipment: "deliveryDate",
-    mcno: "mcNo",
-    mc: "mcNo",
-    machine: "mcNo",
-    machineno: "mcNo",
-    section: "section",
-    line: "section",
-    ponumber: "poNumber",
-    po: "poNumber",
-    pono: "poNumber",
-    poitem: "poItem",
-    actualsew: "actualSew",
-    sewfactory: "actualSew",
-    actualfactory: "actualFactory",
-    factory: "actualFactory",
-    style: "style",
-    styleno: "style",
-    combi: "combi",
-    color: "combi",
-    jobno: "jobno",
-    jobnumber: "jobno",
-    salesorder: "salesOrder",
-    so: "salesOrder",
-    sono: "salesOrder",
-    soli: "soLi",
-    li: "soLi",
-    lineitem: "soLi",
-    tsize: "tSize",
-    csize: "cSize",
-    size: "tSize",
-    orderqty: "orderQty",
-    qty: "orderQty",
-    quantity: "orderQty",
-    cutqty: "cutQty",
-    productionorder: "prodOrder",
-    prodorder: "prodOrder",
-    shipto: "shipTo",
-    shipmode: "shipMode",
-    season: "season",
-    buynumber: "buyNumber",
-    buyno: "buyNumber",
-    remark: "remark",
-    note: "remark",
-    rejectdesc: "remark",
-    rejectreason: "remark",
-  };
+  // Auto-mapping lookup normalized by lowercase alphanumeric header
+  function normalizeHeader(h) {
+    return String(h || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+  }
+
+  const HEADER_ALIASES = {};
+  COLUMNS.forEach((c) => {
+    HEADER_ALIASES[normalizeHeader(c.label)] = c.key;
+  });
+  // Handle common minor spelling variations (e.g., FashionAttribute01 with 'r')
+  HEADER_ALIASES.fashionattribute01 = "fashionAttribute01";
+  HEADER_ALIASES.fashionattribute02 = "fashionAttribute02";
+  HEADER_ALIASES.orderqty = "qty";
+  HEADER_ALIASES.quantity = "qty";
+  HEADER_ALIASES.soli = "li";
+  HEADER_ALIASES.tsize = "size";
+  HEADER_ALIASES.csize = "size";
 
   // ---------------------------------------------------------------------------
-  // Initial Sample Data (19 rows matching the reference screenshot; Order Qty = 7,134)
+  // Realistic Sample Rows matching LC Nov.1.xlsx structure
   // ---------------------------------------------------------------------------
+  function makeEmptyRecord(overrides = {}) {
+    const rec = { id: makeId() };
+    COLUMNS.forEach((c) => {
+      rec[c.key] = c.type === "number" ? 0 : "";
+    });
+    return { ...rec, ...overrides };
+  }
+
   const SAMPLE_RECORDS = [
-    { id: "r1", type: "OUT", timestamp: "2026-12-24 14:04:38", mcNo: "D", section: "", poNumber: "4502552815", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "S2715KSWI356", combi: "LH4708", jobno: "SOKK26ADC0276", salesOrder: "1000589219", soLi: "120", tSize: "92", cSize: "92", orderQty: 26, cutQty: 26, remark: "" },
-    { id: "r2", type: "OUT", timestamp: "2026-12-24 14:02:16", mcNo: "D", section: "", poNumber: "0903778775", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "S231CSPM141B", combi: "IB8243", jobno: "SOKK26ADA0265", salesOrder: "1000585482", soLi: "50", tSize: "A50", cSize: "J/XL", orderQty: 306, cutQty: 306, remark: "" },
-    { id: "r3", type: "OUT", timestamp: "2026-12-24 13:59:29", mcNo: "D", section: "", poNumber: "0903778775", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "S231CSPM141B", combi: "IB8243", jobno: "SOKK26ADA0265", salesOrder: "1000585482", soLi: "50", tSize: "A50", cSize: "J/XL", orderQty: 306, cutQty: 306, remark: "" },
-    { id: "r4", type: "OUT", timestamp: "2026-12-24 13:57:01", mcNo: "D", section: "", poNumber: "0903778775", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "S231CSPM141B", combi: "IB8243", jobno: "SOKK26ADA0265", salesOrder: "1000585482", soLi: "10", tSize: "A38", cSize: "J/XS", orderQty: 90, cutQty: 90, remark: "" },
-    { id: "r5", type: "OUT", timestamp: "2026-12-24 13:53:09", mcNo: "D", section: "", poNumber: "0903778775", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "S231CSPM141B", combi: "IB8243", jobno: "SOKK26ADA0265", salesOrder: "1000585482", soLi: "40", tSize: "A46", cSize: "J/L", orderQty: 522, cutQty: 522, remark: "" },
-    { id: "r6", type: "OUT", timestamp: "2026-12-24 13:48:42", mcNo: "D", section: "", poNumber: "0903504406", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "F2654MHOT300", combi: "KF4728", jobno: "SOKK26ADC0110", salesOrder: "1000569459", soLi: "20", tSize: "A46", cSize: "A/M", orderQty: 1034, cutQty: 1034, remark: "" },
-    { id: "r7", type: "OUT", timestamp: "2026-12-24 13:46:56", mcNo: "D", section: "", poNumber: "0903504406", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "F2654MHOT300", combi: "KF4728", jobno: "SOKK26ADC0110", salesOrder: "1000569459", soLi: "10", tSize: "A42", cSize: "A/S", orderQty: 343, cutQty: 343, remark: "" },
-    { id: "r8", type: "OUT", timestamp: "2026-12-24 13:43:59", mcNo: "D", section: "", poNumber: "0903504406", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "F2654MHOT300", combi: "KF4728", jobno: "SOKK26ADC0110", salesOrder: "1000569459", soLi: "20", tSize: "A46", cSize: "A/M", orderQty: 1034, cutQty: 1034, remark: "" },
-    { id: "r9", type: "OUT", timestamp: "2026-12-24 13:41:45", mcNo: "D", section: "", poNumber: "", poItem: "", actualSew: "1412", actualFactory: "1412", style: "", combi: "", jobno: "", salesOrder: "", soLi: "", tSize: "", cSize: "", orderQty: 0, cutQty: 0, remark: "" },
-    { id: "r10", type: "OUT", timestamp: "2026-12-24 13:27:53", mcNo: "D", section: "", poNumber: "0903733039", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "F2706LHFH201MN", combi: "LK5527", jobno: "SOKK26ADB0093", salesOrder: "1000580496", soLi: "30", tSize: "50", cSize: "M", orderQty: 775, cutQty: 775, remark: "" },
-    { id: "r11", type: "OUT", timestamp: "2026-12-24 13:25:24", mcNo: "D", section: "", poNumber: "0903733039", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "F2706LHFH201MN", combi: "LK5527", jobno: "SOKK26ADB0093", salesOrder: "1000580496", soLi: "30", tSize: "50", cSize: "M", orderQty: 775, cutQty: 775, remark: "" },
-    { id: "r12", type: "OUT", timestamp: "2026-12-24 13:23:09", mcNo: "D", section: "", poNumber: "0903733039", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "F2706LHFH201MN", combi: "LK5527", jobno: "SOKK26ADB0093", salesOrder: "1000580496", soLi: "50", tSize: "58", cSize: "XL", orderQty: 475, cutQty: 475, remark: "" },
-    { id: "r13", type: "OUT", timestamp: "2026-12-24 13:16:45", mcNo: "D", section: "", poNumber: "0903733039", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "F2706LHFH201MN", combi: "LK5527", jobno: "SOKK26ADB0093", salesOrder: "1000580496", soLi: "50", tSize: "58", cSize: "XL", orderQty: 475, cutQty: 475, remark: "" },
-    { id: "r14", type: "OUT", timestamp: "2026-12-24 13:15:16", mcNo: "D", section: "", poNumber: "0903733039", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "F2706LHFH201MN", combi: "LK5527", jobno: "SOKK26ADB0093", salesOrder: "1000580496", soLi: "50", tSize: "58", cSize: "XL", orderQty: 475, cutQty: 475, remark: "" },
-    { id: "r15", type: "OUT", timestamp: "2026-12-24 12:50:20", mcNo: "D", section: "", poNumber: "0903622941", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "S2715KSPJ753", combi: "KW9395", jobno: "SOKK26ADB0056", salesOrder: "1000573493", soLi: "30", tSize: "152", cSize: "152", orderQty: 190, cutQty: 190, remark: "" },
-    { id: "r16", type: "OUT", timestamp: "2026-12-24 12:43:46", mcNo: "D", section: "", poNumber: "0903618265", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "S2715KSPJ753", combi: "KW9395", jobno: "SOKK26ADB0056", salesOrder: "1000573371", soLi: "40", tSize: "152", cSize: "152", orderQty: 100, cutQty: 100, remark: "" },
-    { id: "r17", type: "OUT", timestamp: "2026-12-24 12:38:12", mcNo: "D", section: "", poNumber: "0903618265", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "S2715KSPJ753", combi: "KW9395", jobno: "SOKK26ADB0056", salesOrder: "1000573371", soLi: "20", tSize: "140", cSize: "140", orderQty: 80, cutQty: 80, remark: "" },
-    { id: "r18", type: "OUT", timestamp: "2026-12-24 12:24:05", mcNo: "D", section: "", poNumber: "0903618265", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "S2715KSPJ753", combi: "KW9395", jobno: "SOKK26ADB0056", salesOrder: "1000573371", soLi: "10", tSize: "128", cSize: "128", orderQty: 68, cutQty: 68, remark: "" },
-    { id: "r19", type: "IN", timestamp: "2026-12-24 11:58:30", mcNo: "D", section: "", poNumber: "0903618265", poItem: "1", actualSew: "1412", actualFactory: "1412", style: "S2715KSPJ753", combi: "KW9395", jobno: "SOKK26ADB0056", salesOrder: "1000573371", soLi: "10", tSize: "128", cSize: "128", orderQty: 60, cutQty: 60, remark: "Sample IN" },
+    makeEmptyRecord({
+      id: "lc1",
+      mark: "0",
+      deliveryDate: "2027-02-07",
+      salesOrder: "1000586644",
+      li: "20",
+      poNumber: "4502545406",
+      dateCompleted: "2026-11-30",
+      combi: "KV1464",
+      poItem: "1",
+      qty: 29,
+      uom: "PC",
+      fgGeneric: "7000224584",
+      materialNumber: "7000224584003",
+      shipTo: "CH",
+      shipMode: "SEA COLLECT",
+      productionOrder: "502057238",
+      jobNo: "SOKK26ADB0142",
+      season: "SP27",
+      style: "S2706GHTM620Y",
+      orderType: "XMTO",
+      size: "128",
+      soliCategory: "XMTO",
+      orderReason: "BLK",
+      fashionAttribute01: "UNISEX",
+      fashionAttribute02: "JUNIOR",
+      buyNumber: "261102IN45",
+    }),
+    makeEmptyRecord({
+      id: "lc2",
+      mark: "0",
+      deliveryDate: "2027-02-07",
+      salesOrder: "1000586644",
+      li: "50",
+      poNumber: "4502545406",
+      dateCompleted: "2026-11-30",
+      combi: "KV1464",
+      poItem: "1",
+      qty: 128,
+      uom: "PC",
+      fgGeneric: "7000224584",
+      materialNumber: "7000224584006",
+      shipTo: "CH",
+      shipMode: "SEA COLLECT",
+      productionOrder: "502057223",
+      jobNo: "SOKK26ADB0142",
+      season: "SP27",
+      style: "S2706GHTM620Y",
+      orderType: "XMTO",
+      size: "164",
+      soliCategory: "XMTO",
+      orderReason: "BLK",
+      fashionAttribute01: "UNISEX",
+      fashionAttribute02: "JUNIOR",
+      buyNumber: "261102IN45",
+    }),
+    makeEmptyRecord({
+      id: "lc3",
+      mark: "0",
+      deliveryDate: "2027-02-07",
+      salesOrder: "1000586644",
+      li: "10",
+      poNumber: "4502545406",
+      dateCompleted: "2026-11-30",
+      combi: "KV1464",
+      poItem: "1",
+      qty: 9,
+      uom: "PC",
+      fgGeneric: "7000224584",
+      materialNumber: "7000224584002",
+      shipTo: "CH",
+      shipMode: "SEA COLLECT",
+      productionOrder: "502057231",
+      jobNo: "SOKK26ADB0142",
+      season: "SP27",
+      style: "S2706GHTM620Y",
+      orderType: "XMTO",
+      size: "116",
+      soliCategory: "XMTO",
+      orderReason: "BLK",
+      fashionAttribute01: "UNISEX",
+      fashionAttribute02: "JUNIOR",
+      buyNumber: "261102IN45",
+    }),
+    makeEmptyRecord({
+      id: "lc4",
+      mark: "0",
+      deliveryDate: "2027-02-07",
+      salesOrder: "1000586644",
+      li: "30",
+      poNumber: "4502545406",
+      dateCompleted: "2026-11-30",
+      combi: "KV1464",
+      poItem: "1",
+      qty: 68,
+      uom: "PC",
+      fgGeneric: "7000224584",
+      materialNumber: "7000224584004",
+      shipTo: "CH",
+      shipMode: "SEA COLLECT",
+      productionOrder: "502057228",
+      jobNo: "SOKK26ADB0142",
+      season: "SP27",
+      style: "S2706GHTM620Y",
+      orderType: "XMTO",
+      size: "140",
+      soliCategory: "XMTO",
+      orderReason: "BLK",
+      fashionAttribute01: "UNISEX",
+      fashionAttribute02: "JUNIOR",
+      buyNumber: "261102IN45",
+    }),
   ];
 
   // ---------------------------------------------------------------------------
@@ -222,13 +301,13 @@
     topFilters: {
       po: "",
       style: "",
-      type: "ALL",
+      season: "ALL",
       dateFrom: "",
       dateTo: "",
       abnormal: "ALL",
     },
     colFilters: {},
-    sortKey: "timestamp",
+    sortKey: "deliveryDate",
     sortDir: "desc",
     page: 1,
     pageSize: 50,
@@ -245,7 +324,7 @@
       theme: "light",
       lang: "both",
       highlightAbnormal: true,
-      visibleCols: Object.fromEntries(COLUMNS.map((c) => [c.key, c.visible])),
+      visibleCols: Object.fromEntries(COLUMNS.map((c) => [c.key, true])),
     },
   };
 
@@ -260,24 +339,23 @@
     kpiTotalCard: document.getElementById("kpiTotalCard"),
     kpiRowsValue: document.getElementById("kpiRowsValue"),
     kpiRowsMeta: document.getElementById("kpiRowsMeta"),
-    kpiOrderQtyValue: document.getElementById("kpiOrderQtyValue"),
-    kpiCutQtyMeta: document.getElementById("kpiCutQtyMeta"),
-    kpiInBtn: document.getElementById("kpiInBtn"),
-    kpiOutBtn: document.getElementById("kpiOutBtn"),
-    kpiInCount: document.getElementById("kpiInCount"),
-    kpiOutCount: document.getElementById("kpiOutCount"),
-    kpiTypeQtyMeta: document.getElementById("kpiTypeQtyMeta"),
+    kpiQtyValue: document.getElementById("kpiQtyValue"),
+    kpiQtyMeta: document.getElementById("kpiQtyMeta"),
+    kpiPoCount: document.getElementById("kpiPoCount"),
+    kpiStyleCount: document.getElementById("kpiStyleCount"),
+    kpiSoMeta: document.getElementById("kpiSoMeta"),
     kpiAbnormalCard: document.getElementById("kpiAbnormalCard"),
     kpiAbnormalValue: document.getElementById("kpiAbnormalValue"),
     columnsToggleBtn: document.getElementById("columnsToggleBtn"),
     columnsPopover: document.getElementById("columnsPopover"),
     columnsList: document.getElementById("columnsList"),
+    showCoreColsBtn: document.getElementById("showCoreColsBtn"),
     showAllColsBtn: document.getElementById("showAllColsBtn"),
     resetSampleBtn: document.getElementById("resetSampleBtn"),
     topFilterForm: document.getElementById("topFilterForm"),
     filterPo: document.getElementById("filterPo"),
     filterStyle: document.getElementById("filterStyle"),
-    filterType: document.getElementById("filterType"),
+    filterSeason: document.getElementById("filterSeason"),
     filterDateFrom: document.getElementById("filterDateFrom"),
     filterDateTo: document.getElementById("filterDateTo"),
     filterAbnormal: document.getElementById("filterAbnormal"),
@@ -302,9 +380,9 @@
     recordModal: document.getElementById("recordModal"),
     recordModalTitle: document.getElementById("recordModalTitle"),
     recordForm: document.getElementById("recordForm"),
+    recordFormGrid: document.getElementById("recordFormGrid"),
     modalAbnormalBanner: document.getElementById("modalAbnormalBanner"),
     modalAbnormalReasons: document.getElementById("modalAbnormalReasons"),
-    fillNowBtn: document.getElementById("fillNowBtn"),
     importModal: document.getElementById("importModal"),
     csvDropzone: document.getElementById("csvDropzone"),
     csvFileInput: document.getElementById("csvFileInput"),
@@ -312,7 +390,6 @@
     importStatus: document.getElementById("importStatus"),
     importParsedPanel: document.getElementById("importParsedPanel"),
     importSheetSelect: document.getElementById("importSheetSelect"),
-    importDefaultType: document.getElementById("importDefaultType"),
     importModeSelect: document.getElementById("importModeSelect"),
     importSummaryBar: document.getElementById("importSummaryBar"),
     mappingGrid: document.getElementById("mappingGrid"),
@@ -322,26 +399,7 @@
     toastContainer: document.getElementById("toastContainer"),
   };
 
-  const formFields = {
-    type: document.getElementById("fType"),
-    timestamp: document.getElementById("fTimestamp"),
-    mcNo: document.getElementById("fMcNo"),
-    section: document.getElementById("fSection"),
-    poNumber: document.getElementById("fPoNumber"),
-    poItem: document.getElementById("fPoItem"),
-    actualSew: document.getElementById("fActualSew"),
-    actualFactory: document.getElementById("fActualFactory"),
-    style: document.getElementById("fStyle"),
-    combi: document.getElementById("fCombi"),
-    jobno: document.getElementById("fJobno"),
-    salesOrder: document.getElementById("fSalesOrder"),
-    soLi: document.getElementById("fSoLi"),
-    tSize: document.getElementById("fTSize"),
-    cSize: document.getElementById("fCSize"),
-    orderQty: document.getElementById("fOrderQty"),
-    cutQty: document.getElementById("fCutQty"),
-    remark: document.getElementById("fRemark"),
-  };
+  let formFields = {};
 
   // ---------------------------------------------------------------------------
   // Utilities
@@ -387,11 +445,11 @@
 
   function getAbnormalReasons(row) {
     const reasons = [];
-    if (!String(row.poNumber || "").trim()) reasons.push("Missing PO Number");
-    if (!String(row.style || "").trim()) reasons.push("Missing Style");
-    if (!String(row.jobno || "").trim()) reasons.push("Missing Jobno");
     if (!String(row.salesOrder || "").trim()) reasons.push("Missing Sales Order");
-    if ((Number(row.orderQty) || 0) <= 0) reasons.push("Order Qty = 0");
+    if (!String(row.poNumber || "").trim()) reasons.push("Missing PO Number");
+    if (!String(row.jobNo || "").trim()) reasons.push("Missing JobNo");
+    if (!String(row.style || "").trim()) reasons.push("Missing Style");
+    if ((Number(row.qty) || 0) <= 0) reasons.push("Qty = 0");
     return reasons;
   }
 
@@ -418,7 +476,7 @@
   // ---------------------------------------------------------------------------
   // Persistence (IndexedDB for large Excel files + localStorage fallback)
   // ---------------------------------------------------------------------------
-  const IDB_NAME = "DailyReportDB";
+  const IDB_NAME = "DailyReportDB_v2";
   const IDB_STORE = "kv";
 
   function openIdb() {
@@ -483,7 +541,7 @@
         return;
       }
     } catch {
-      // fall through to localStorage
+      // fall through
     }
 
     try {
@@ -505,7 +563,7 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
       } catch {
-        showToast("Browser storage is full — data kept for this session. Please export to Excel.", "warning");
+        showToast("Browser storage is full — please export your data.", "warning");
       }
     });
   }
@@ -531,15 +589,32 @@
       btn.classList.toggle("active", btn.dataset.lang === lang);
     });
     document.querySelectorAll("[data-i18n]").forEach((node) => {
-      const key = node.dataset.i18n;
-      const entry = I18N[key];
+      const entry = I18N[node.dataset.i18n];
       if (entry) node.textContent = entry[lang] || entry.en;
     });
     document.querySelectorAll("[data-i18n-placeholder]").forEach((node) => {
-      const key = node.dataset.i18nPlaceholder;
-      const entry = I18N[key];
+      const entry = I18N[node.dataset.i18nPlaceholder];
       if (entry) node.placeholder = entry[lang] || entry.en;
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Season Dropdown Options (dynamic from loaded records)
+  // ---------------------------------------------------------------------------
+  function refreshSeasonOptions() {
+    const current = el.filterSeason.value;
+    const seasons = [...new Set(state.records.map((r) => String(r.season || "").trim()).filter(Boolean))].sort();
+    const lang = state.prefs.lang;
+    const allLabel = I18N.optAllSeasons[lang] || I18N.optAllSeasons.en;
+    el.filterSeason.innerHTML =
+      `<option value="ALL">${escapeHtml(allLabel)}</option>` +
+      seasons.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+    if (seasons.includes(current)) {
+      el.filterSeason.value = current;
+    } else {
+      el.filterSeason.value = "ALL";
+      state.topFilters.season = "ALL";
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -549,7 +624,7 @@
     state.topFilters = {
       po: el.filterPo.value.trim(),
       style: el.filterStyle.value.trim(),
-      type: el.filterType.value,
+      season: el.filterSeason.value,
       dateFrom: el.filterDateFrom.value,
       dateTo: el.filterDateTo.value,
       abnormal: el.filterAbnormal.value,
@@ -564,10 +639,10 @@
     let rows = state.records.filter((row) => {
       if (poNeedle && !String(row.poNumber || "").toLowerCase().includes(poNeedle)) return false;
       if (styleNeedle && !String(row.style || "").toLowerCase().includes(styleNeedle)) return false;
-      if (tf.type !== "ALL" && String(row.type || "").toUpperCase() !== tf.type) return false;
+      if (tf.season !== "ALL" && String(row.season || "").trim() !== tf.season) return false;
 
       if (tf.dateFrom || tf.dateTo) {
-        const rowDate = String(row.timestamp || "").slice(0, 10);
+        const rowDate = String(row.deliveryDate || row.dateCompleted || "").slice(0, 10);
         if (tf.dateFrom && rowDate < tf.dateFrom) return false;
         if (tf.dateTo && rowDate > tf.dateTo) return false;
       }
@@ -576,22 +651,15 @@
       if (tf.abnormal === "ABNORMAL" && !abn) return false;
       if (tf.abnormal === "NORMAL" && abn) return false;
 
-      // Per-column inline filters
       for (const [colKey, val] of Object.entries(state.colFilters)) {
         const needle = String(val || "").trim().toLowerCase();
         if (!needle) continue;
-        if (colKey === "remark") {
-          const combined = `${row.remark || ""} ${getAbnormalReasons(row).join(" ")}`.toLowerCase();
-          if (!combined.includes(needle)) return false;
-        } else {
-          if (!String(row[colKey] ?? "").toLowerCase().includes(needle)) return false;
-        }
+        if (!String(row[colKey] ?? "").toLowerCase().includes(needle)) return false;
       }
 
       return true;
     });
 
-    // Sort
     if (state.sortKey) {
       const key = state.sortKey;
       const dir = state.sortDir === "asc" ? 1 : -1;
@@ -610,7 +678,6 @@
 
     state.filtered = rows;
 
-    // Clean up stale selections
     const validIds = new Set(state.records.map((r) => r.id));
     for (const id of state.selectedIds) {
       if (!validIds.has(id)) state.selectedIds.delete(id);
@@ -656,14 +723,7 @@
         const isSorted = state.sortKey === col.key;
         const sortClass = isSorted ? `sorted-${state.sortDir}` : "";
         const arrow = isSorted ? (state.sortDir === "asc" ? "▲" : "▼") : "⇅";
-        const cls = [
-          "sortable",
-          sortClass,
-          col.sticky === "type" ? "sticky-col-type" : "",
-          col.type === "number" ? "num-col" : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
+        const cls = ["sortable", sortClass, col.type === "number" ? "num-col" : ""].filter(Boolean).join(" ");
         return `
           <th class="${cls}" data-sort="${col.key}">
             <span class="th-inner">
@@ -677,10 +737,9 @@
 
     const filterCells = visibleCols
       .map((col) => {
-        const cls = col.sticky === "type" ? "sticky-col-type" : "";
         const curVal = escapeHtml(state.colFilters[col.key] || "");
         return `
-          <th class="${cls}">
+          <th>
             <input
               type="text"
               class="col-filter-input"
@@ -709,7 +768,6 @@
       </tr>
     `;
 
-    // Bind sort clicks
     el.tableHead.querySelectorAll("th[data-sort]").forEach((th) => {
       th.addEventListener("click", () => {
         const key = th.dataset.sort;
@@ -724,7 +782,6 @@
       });
     });
 
-    // Bind inline column filter inputs (updates body/footer without losing focus!)
     el.tableHead.querySelectorAll(".col-filter-input").forEach((inp) => {
       inp.addEventListener("input", () => {
         state.colFilters[inp.dataset.colFilter] = inp.value;
@@ -733,16 +790,12 @@
       });
     });
 
-    // Select all checkbox
     const selectAll = document.getElementById("selectAllCheckbox");
     if (selectAll) {
       selectAll.addEventListener("change", () => {
         const pageRows = getPageRows();
-        if (selectAll.checked) {
-          pageRows.forEach((r) => state.selectedIds.add(r.id));
-        } else {
-          pageRows.forEach((r) => state.selectedIds.delete(r.id));
-        }
+        if (selectAll.checked) pageRows.forEach((r) => state.selectedIds.add(r.id));
+        else pageRows.forEach((r) => state.selectedIds.delete(r.id));
         renderTableBody();
         renderSelectionControls();
       });
@@ -754,13 +807,12 @@
     const pageRows = getPageRows();
 
     el.emptyState.hidden = state.filtered.length > 0;
-
     if (pageRows.length === 0) {
       el.tableBody.innerHTML = "";
       return;
     }
 
-    const html = pageRows
+    el.tableBody.innerHTML = pageRows
       .map((row) => {
         const reasons = getAbnormalReasons(row);
         const abn = reasons.length > 0;
@@ -770,28 +822,16 @@
         const cells = visibleCols
           .map((col) => {
             const raw = row[col.key];
-            if (col.type === "badge") {
-              const isIn = String(raw || "").toUpperCase() === "IN";
-              return `
-                <td class="sticky-col-type">
-                  <span class="type-badge ${isIn ? "type-in" : "type-out"}">${escapeHtml(isIn ? "IN" : "OUT")}</span>
-                </td>
-              `;
-            }
             if (col.type === "number") {
               const num = Number(raw) || 0;
-              const warn = col.key === "orderQty" && num <= 0 ? " missing-cell" : "";
+              const warn = col.key === "qty" && num <= 0 ? " missing-cell" : "";
               return `<td class="num-col${warn}">${formatNumber(num)}</td>`;
             }
-            if (col.type === "remark") {
-              const remarkText = String(raw || "").trim();
-              if (abn) {
-                return `<td title="${escapeHtml(reasons.join(", "))}"><span class="remark-abnormal">⚠ ${escapeHtml(remarkText || reasons[0])}</span></td>`;
-              }
-              return `<td>${escapeHtml(remarkText)}</td>`;
+            const str = String(raw ?? "").trim();
+            if (col.type === "badge-soft" && str) {
+              return `<td><span class="kpi-mini-pill pill-blue" style="cursor:default;">${escapeHtml(str)}</span></td>`;
             }
             const cls = col.type === "mono" ? "mono-col" : "";
-            const str = String(raw ?? "").trim();
             if (!str && col.requiredForNormal) {
               return `<td class="${cls} missing-cell" title="Missing required field">—</td>`;
             }
@@ -830,13 +870,9 @@
       })
       .join("");
 
-    el.tableBody.innerHTML = html;
-
-    // Sync select-all checkbox state
     const selectAll = document.getElementById("selectAllCheckbox");
     if (selectAll) {
-      const allChecked = pageRows.length > 0 && pageRows.every((r) => state.selectedIds.has(r.id));
-      selectAll.checked = allChecked;
+      selectAll.checked = pageRows.length > 0 && pageRows.every((r) => state.selectedIds.has(r.id));
     }
   }
 
@@ -851,12 +887,8 @@
 
     const cells = visibleCols
       .map((col, idx) => {
-        if (idx === 0) {
-          return `<td class="${col.sticky === "type" ? "sticky-col-type" : ""} total-label">Total</td>`;
-        }
-        if (col.sum) {
-          return `<td class="num-col total-value">${formatNumber(totals[col.key])}</td>`;
-        }
+        if (idx === 0) return `<td class="total-label">Total</td>`;
+        if (col.sum) return `<td class="num-col total-value">${formatNumber(totals[col.key])}</td>`;
         return "<td></td>";
       })
       .join("");
@@ -873,33 +905,27 @@
   function renderKPIs() {
     const totalAll = state.records.length;
     const matched = state.filtered.length;
-    const totalOrderQty = state.filtered.reduce((s, r) => s + (Number(r.orderQty) || 0), 0);
-    const totalCutQty = state.filtered.reduce((s, r) => s + (Number(r.cutQty) || 0), 0);
+    const totalQty = state.filtered.reduce((s, r) => s + (Number(r.qty) || 0), 0);
+    const avgQty = matched > 0 ? Math.round(totalQty / matched) : 0;
 
-    let inCount = 0;
-    let outCount = 0;
-    let inQty = 0;
-    let outQty = 0;
+    const poSet = new Set();
+    const styleSet = new Set();
+    const soSet = new Set();
     state.filtered.forEach((r) => {
-      const qty = Number(r.orderQty) || 0;
-      if (String(r.type || "").toUpperCase() === "IN") {
-        inCount++;
-        inQty += qty;
-      } else {
-        outCount++;
-        outQty += qty;
-      }
+      if (String(r.poNumber || "").trim()) poSet.add(String(r.poNumber).trim());
+      if (String(r.style || "").trim()) styleSet.add(String(r.style).trim());
+      if (String(r.salesOrder || "").trim()) soSet.add(String(r.salesOrder).trim());
     });
 
     const abnormalAllCount = state.records.filter(isAbnormal).length;
 
     el.kpiRowsValue.textContent = formatNumber(matched);
     el.kpiRowsMeta.textContent = `of ${formatNumber(totalAll)} total records`;
-    el.kpiOrderQtyValue.textContent = formatNumber(totalOrderQty);
-    el.kpiCutQtyMeta.textContent = `Cut Qty: ${formatNumber(totalCutQty)}`;
-    el.kpiInCount.textContent = formatNumber(inCount);
-    el.kpiOutCount.textContent = formatNumber(outCount);
-    el.kpiTypeQtyMeta.textContent = `IN Qty: ${formatNumber(inQty)} · OUT Qty: ${formatNumber(outQty)}`;
+    el.kpiQtyValue.textContent = formatNumber(totalQty);
+    el.kpiQtyMeta.textContent = `Avg: ${formatNumber(avgQty)} / row`;
+    el.kpiPoCount.textContent = formatNumber(poSet.size);
+    el.kpiStyleCount.textContent = formatNumber(styleSet.size);
+    el.kpiSoMeta.textContent = `Sales Orders: ${formatNumber(soSet.size)}`;
     el.kpiAbnormalValue.textContent = formatNumber(abnormalAllCount);
 
     el.statusText.textContent =
@@ -910,9 +936,9 @@
   function renderActiveChips() {
     const chips = [];
     const tf = state.topFilters;
-    if (tf.po) chips.push({ label: `PO: ${tf.po}`, clear: () => { el.filterPo.value = ""; } });
+    if (tf.po) chips.push({ label: `PO Number: ${tf.po}`, clear: () => { el.filterPo.value = ""; } });
     if (tf.style) chips.push({ label: `Style: ${tf.style}`, clear: () => { el.filterStyle.value = ""; } });
-    if (tf.type !== "ALL") chips.push({ label: `Type: ${tf.type}`, clear: () => { el.filterType.value = "ALL"; } });
+    if (tf.season !== "ALL") chips.push({ label: `Season: ${tf.season}`, clear: () => { el.filterSeason.value = "ALL"; } });
     if (tf.dateFrom) chips.push({ label: `From: ${tf.dateFrom}`, clear: () => { el.filterDateFrom.value = ""; } });
     if (tf.dateTo) chips.push({ label: `To: ${tf.dateTo}`, clear: () => { el.filterDateTo.value = ""; } });
     if (tf.abnormal !== "ALL") {
@@ -980,7 +1006,7 @@
   function clearAllFilters() {
     el.filterPo.value = "";
     el.filterStyle.value = "";
-    el.filterType.value = "ALL";
+    el.filterSeason.value = "ALL";
     el.filterDateFrom.value = "";
     el.filterDateTo.value = "";
     el.filterAbnormal.value = "ALL";
@@ -994,14 +1020,50 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Record Modal (Add / Edit / Duplicate)
+  // Dynamic Add / Edit Record Form (all 39 LC Nov.1 fields grouped nicely)
   // ---------------------------------------------------------------------------
+  function buildRecordFormGrid() {
+    let lastGroup = "";
+    const parts = [];
+    COLUMNS.forEach((col) => {
+      if (col.group !== lastGroup) {
+        lastGroup = col.group;
+        parts.push(`<div class="form-section-title">${escapeHtml(lastGroup)}</div>`);
+      }
+      const inputType = col.type === "number" ? "number" : "text";
+      const extraAttrs = col.type === "number" ? ' min="0" step="1"' : "";
+      const reqStar = col.requiredForNormal ? " *" : "";
+      parts.push(`
+        <div class="form-group">
+          <label for="f_${col.key}">${escapeHtml(col.label)}${reqStar}</label>
+          <input type="${inputType}" id="f_${col.key}" data-field="${col.key}"${extraAttrs} />
+        </div>
+      `);
+    });
+    el.recordFormGrid.innerHTML = parts.join("");
+
+    formFields = {};
+    COLUMNS.forEach((col) => {
+      formFields[col.key] = document.getElementById(`f_${col.key}`);
+      formFields[col.key].addEventListener("input", updateModalAbnormalPreview);
+    });
+  }
+
   function openModal(modalEl) {
     modalEl.hidden = false;
   }
 
   function closeModal(modalEl) {
     modalEl.hidden = true;
+  }
+
+  function readRecordForm() {
+    const rec = {};
+    COLUMNS.forEach((col) => {
+      const val = formFields[col.key].value.trim();
+      rec[col.key] = col.type === "number" ? Math.max(0, Number(val) || 0) : val;
+    });
+    return rec;
   }
 
   function updateModalAbnormalPreview() {
@@ -1011,32 +1073,9 @@
     el.modalAbnormalReasons.textContent = reasons.join(", ");
   }
 
-  function readRecordForm() {
-    return {
-      type: formFields.type.value,
-      timestamp: formFields.timestamp.value.trim(),
-      mcNo: formFields.mcNo.value.trim(),
-      section: formFields.section.value.trim(),
-      poNumber: formFields.poNumber.value.trim(),
-      poItem: formFields.poItem.value.trim(),
-      actualSew: formFields.actualSew.value.trim(),
-      actualFactory: formFields.actualFactory.value.trim(),
-      style: formFields.style.value.trim(),
-      combi: formFields.combi.value.trim(),
-      jobno: formFields.jobno.value.trim(),
-      salesOrder: formFields.salesOrder.value.trim(),
-      soLi: formFields.soLi.value.trim(),
-      tSize: formFields.tSize.value.trim(),
-      cSize: formFields.cSize.value.trim(),
-      orderQty: Math.max(0, Number(formFields.orderQty.value) || 0),
-      cutQty: Math.max(0, Number(formFields.cutQty.value) || 0),
-      remark: formFields.remark.value.trim(),
-    };
-  }
-
   function populateRecordForm(rec) {
-    Object.entries(formFields).forEach(([k, input]) => {
-      input.value = rec[k] ?? "";
+    COLUMNS.forEach((col) => {
+      formFields[col.key].value = rec[col.key] ?? (col.type === "number" ? 0 : "");
     });
     updateModalAbnormalPreview();
   }
@@ -1044,26 +1083,14 @@
   function openAddModal() {
     state.editingId = null;
     el.recordModalTitle.textContent = "Add New Record · បន្ថែមទិន្នន័យថ្មី";
-    populateRecordForm({
-      type: "OUT",
-      timestamp: formatDateTime(new Date()),
-      mcNo: "D",
-      section: "",
-      poNumber: "",
-      poItem: "1",
-      actualSew: "1412",
-      actualFactory: "1412",
-      style: "",
-      combi: "",
-      jobno: "",
-      salesOrder: "",
-      soLi: "",
-      tSize: "",
-      cSize: "",
-      orderQty: 0,
-      cutQty: 0,
-      remark: "",
-    });
+    populateRecordForm(
+      makeEmptyRecord({
+        mark: "0",
+        poItem: "1",
+        uom: "PC",
+        dateCompleted: formatDateTime(new Date()).slice(0, 10),
+      })
+    );
     openModal(el.recordModal);
   }
 
@@ -1079,13 +1106,9 @@
   function duplicateRecord(id) {
     const rec = state.records.find((r) => r.id === id);
     if (!rec) return;
-    const copy = {
-      ...rec,
-      id: makeId(),
-      timestamp: formatDateTime(new Date()),
-    };
-    state.records.unshift(copy);
+    state.records.unshift({ ...rec, id: makeId() });
     saveRecords();
+    refreshSeasonOptions();
     updateView();
     showToast("Record duplicated.", "success");
   }
@@ -1093,18 +1116,29 @@
   function deleteRecord(id) {
     const rec = state.records.find((r) => r.id === id);
     if (!rec) return;
-    const label = rec.poNumber ? `PO ${rec.poNumber}` : rec.timestamp;
+    const label = rec.poNumber ? `PO ${rec.poNumber}` : rec.salesOrder || "row";
     if (!confirm(`Delete record (${label})?`)) return;
     state.records = state.records.filter((r) => r.id !== id);
     state.selectedIds.delete(id);
     saveRecords();
+    refreshSeasonOptions();
     updateView();
     showToast("Record deleted.", "warning");
   }
 
   // ---------------------------------------------------------------------------
-  // Export Excel (.xls SpreadsheetML XML with formatting & SUM formula)
+  // Export Excel (.xls SpreadsheetML XML — exact 39 LC Nov.1 headers + SUM)
   // ---------------------------------------------------------------------------
+  function getExcelColLetter(n) {
+    let s = "";
+    while (n > 0) {
+      const m = (n - 1) % 26;
+      s = String.fromCharCode(65 + m) + s;
+      n = Math.floor((n - m) / 26);
+    }
+    return s;
+  }
+
   function exportToExcel() {
     const rows = state.filtered;
     if (rows.length === 0) {
@@ -1126,15 +1160,7 @@
               const num = Number(row[col.key]) || 0;
               return `<Cell ss:StyleID="${abn ? "AbnNum" : "Num"}"><Data ss:Type="Number">${num}</Data></Cell>`;
             }
-            let styleId = abn ? "AbnCell" : "Cell";
-            if (col.key === "type") {
-              styleId = String(row.type).toUpperCase() === "IN" ? "TypeIn" : "TypeOut";
-            }
-            let val = row[col.key] ?? "";
-            if (col.key === "remark" && abn && !String(val).trim()) {
-              val = getAbnormalReasons(row).join("; ");
-            }
-            return `<Cell ss:StyleID="${styleId}"><Data ss:Type="String">${escapeXml(val)}</Data></Cell>`;
+            return `<Cell ss:StyleID="${abn ? "AbnCell" : "Cell"}"><Data ss:Type="String">${escapeXml(row[col.key] ?? "")}</Data></Cell>`;
           })
           .join("");
         return `<Row>${cellsXml}</Row>`;
@@ -1144,12 +1170,10 @@
     const lastDataRow = rows.length + 1;
     const totalCells = cols
       .map((col, idx) => {
-        if (idx === 0) {
-          return `<Cell ss:StyleID="Total"><Data ss:Type="String">Total</Data></Cell>`;
-        }
+        if (idx === 0) return `<Cell ss:StyleID="Total"><Data ss:Type="String">Total</Data></Cell>`;
         if (col.sum) {
-          const colLetter = getExcelColLetter(idx + 1);
-          return `<Cell ss:StyleID="TotalNum" ss:Formula="=SUM(${colLetter}2:${colLetter}${lastDataRow})"><Data ss:Type="Number">0</Data></Cell>`;
+          const letter = getExcelColLetter(idx + 1);
+          return `<Cell ss:StyleID="TotalNum" ss:Formula="=SUM(${letter}2:${letter}${lastDataRow})"><Data ss:Type="Number">0</Data></Cell>`;
         }
         return `<Cell ss:StyleID="Total"><Data ss:Type="String"></Data></Cell>`;
       })
@@ -1157,12 +1181,7 @@
 
     const colWidths = cols
       .map((c) => {
-        let w = 90;
-        if (c.key === "timestamp") w = 132;
-        else if (c.key === "style" || c.key === "jobno") w = 122;
-        else if (c.key === "poNumber" || c.key === "salesOrder") w = 104;
-        else if (c.key === "remark") w = 160;
-        else if (c.key === "type" || c.key === "mcNo" || c.key === "poItem" || c.key === "soLi") w = 62;
+        const w = Math.max(70, Math.min(155, c.label.length * 8 + 20));
         return `<Column ss:Width="${w}"/>`;
       })
       .join("");
@@ -1201,16 +1220,6 @@
       <Alignment ss:Horizontal="Right"/>
       <NumberFormat ss:Format="#,##0"/>
     </Style>
-    <Style ss:ID="TypeIn" ss:Parent="Cell">
-      <Font ss:Bold="1" ss:Color="#047857"/>
-      <Interior ss:Color="#ECFDF5" ss:Pattern="Solid"/>
-      <Alignment ss:Horizontal="Center"/>
-    </Style>
-    <Style ss:ID="TypeOut" ss:Parent="Cell">
-      <Font ss:Bold="1" ss:Color="#B91C1C"/>
-      <Interior ss:Color="#FEF2F2" ss:Pattern="Solid"/>
-      <Alignment ss:Horizontal="Center"/>
-    </Style>
     <Style ss:ID="Total">
       <Font ss:Bold="1" ss:Color="#1E293B"/>
       <Interior ss:Color="#FEF3C7" ss:Pattern="Solid"/>
@@ -1223,7 +1232,7 @@
       <NumberFormat ss:Format="#,##0"/>
     </Style>
   </Styles>
-  <Worksheet ss:Name="Daily Report">
+  <Worksheet ss:Name="LC Report">
     <Table>
       ${colWidths}
       <Row ss:Height="24">${headerCells}</Row>
@@ -1234,23 +1243,10 @@
 </Workbook>`;
 
     const stamp = formatDateTime(new Date()).replace(/[: ]/g, "-");
-    downloadBlob(xml, `Daily_Report_${stamp}.xls`, "application/vnd.ms-excel;charset=utf-8");
-    showToast(`Exported ${rows.length} rows to Excel.`, "success");
+    downloadBlob(xml, `LC_Report_${stamp}.xls`, "application/vnd.ms-excel;charset=utf-8");
+    showToast(`Exported ${formatNumber(rows.length)} rows to Excel.`, "success");
   }
 
-  function getExcelColLetter(n) {
-    let s = "";
-    while (n > 0) {
-      const m = (n - 1) % 26;
-      s = String.fromCharCode(65 + m) + s;
-      n = Math.floor((n - m) / 26);
-    }
-    return s;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Export CSV (UTF-8 with BOM so Khmer displays correctly in Excel)
-  // ---------------------------------------------------------------------------
   function csvCell(val) {
     const s = String(val ?? "");
     if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
@@ -1267,14 +1263,14 @@
     const lines = rows.map((row) => COLUMNS.map((c) => csvCell(row[c.key] ?? "")).join(","));
     const content = "\uFEFF" + [header, ...lines].join("\r\n");
     const stamp = formatDateTime(new Date()).replace(/[: ]/g, "-");
-    downloadBlob(content, `Daily_Report_${stamp}.csv`, "text/csv;charset=utf-8");
-    showToast(`Exported ${rows.length} rows to CSV.`, "success");
+    downloadBlob(content, `LC_Report_${stamp}.csv`, "text/csv;charset=utf-8");
+    showToast(`Exported ${formatNumber(rows.length)} rows to CSV.`, "success");
   }
 
   function downloadTemplateCsv() {
     const header = COLUMNS.map((c) => csvCell(c.label)).join(",");
     const example = COLUMNS.map((c) => csvCell(SAMPLE_RECORDS[0][c.key] ?? "")).join(",");
-    downloadBlob("\uFEFF" + header + "\r\n" + example, "Daily_Report_Template.csv", "text/csv;charset=utf-8");
+    downloadBlob("\uFEFF" + header + "\r\n" + example, "LC_Nov1_Template.csv", "text/csv;charset=utf-8");
     showToast("CSV template downloaded.", "success");
   }
 
@@ -1291,14 +1287,8 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Smart Excel / CSV Import Pipeline
+  // Smart Excel / CSV Import Pipeline (1-to-1 match with all 39 LC Nov.1 headers)
   // ---------------------------------------------------------------------------
-  function normalizeHeader(h) {
-    return String(h || "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "");
-  }
-
   function setImportStatus(msg, kind = "info") {
     if (!msg) {
       el.importStatus.hidden = true;
@@ -1322,76 +1312,24 @@
   function autoMapHeaders(headers) {
     const used = new Set();
     return headers.map((h) => {
-      const norm = normalizeHeader(h);
-      const target = HEADER_ALIASES[norm] || "";
-      if (!target) return "";
-      // Allow only first exact match unless it's remark
-      if (used.has(target) && target !== "remark") return "";
+      const target = HEADER_ALIASES[normalizeHeader(h)] || "";
+      if (!target || used.has(target)) return "";
       used.add(target);
       return target;
     });
   }
 
-  function buildMappedRecord(cols, mapping, defaultType) {
-    const rec = {
-      id: makeId(),
-      type: defaultType,
-      timestamp: "",
-      mcNo: "",
-      section: "",
-      poNumber: "",
-      poItem: "",
-      actualSew: "",
-      actualFactory: "",
-      style: "",
-      combi: "",
-      jobno: "",
-      salesOrder: "",
-      soLi: "",
-      tSize: "",
-      cSize: "",
-      orderQty: 0,
-      cutQty: 0,
-      deliveryDate: "",
-      prodOrder: "",
-      shipTo: "",
-      shipMode: "",
-      season: "",
-      buyNumber: "",
-      remark: "",
-    };
-
-    let hasExplicitCSize = false;
-    let hasExplicitTimestamp = false;
-    const remarkParts = [];
-
+  function buildMappedRecord(cols, mapping) {
+    const rec = makeEmptyRecord();
     mapping.forEach((targetKey, i) => {
       if (!targetKey) return;
       const val = String(cols[i] ?? "").trim();
-      if (!val) return;
-      if (targetKey === "orderQty" || targetKey === "cutQty") {
-        rec[targetKey] = Number(val.replace(/,/g, "")) || 0;
-      } else if (targetKey === "type") {
-        const up = val.toUpperCase();
-        rec.type = up === "IN" ? "IN" : up === "OUT" ? "OUT" : defaultType;
-      } else if (targetKey === "cSize") {
-        hasExplicitCSize = true;
-        rec.cSize = val;
-      } else if (targetKey === "timestamp") {
-        hasExplicitTimestamp = true;
-        rec.timestamp = val;
-      } else if (targetKey === "remark") {
-        remarkParts.push(val);
+      if (targetKey === "qty") {
+        rec.qty = Number(val.replace(/,/g, "")) || 0;
       } else {
         rec[targetKey] = val;
       }
     });
-
-    if (remarkParts.length) rec.remark = remarkParts.join(" · ");
-    if (!hasExplicitCSize && rec.tSize) rec.cSize = rec.tSize;
-    if (!hasExplicitTimestamp && rec.deliveryDate) rec.timestamp = rec.deliveryDate;
-    if (!rec.timestamp) rec.timestamp = formatDateTime(new Date()).slice(0, 10);
-
     return rec;
   }
 
@@ -1417,42 +1355,39 @@
 
   function renderImportPreview() {
     const { rawRows, mapping } = state.importSession;
-    const defaultType = el.importDefaultType.value;
     const mappedKeys = [...new Set(mapping.filter(Boolean))];
     const previewCols = COLUMNS.filter((c) => mappedKeys.includes(c.key));
 
-    // Calculate quick summary across all rows
-    let totalOrderQty = 0;
+    let totalQty = 0;
     let abnormalCount = 0;
-    const qtyIdx = mapping.indexOf("orderQty");
-    const poIdx = mapping.indexOf("poNumber");
-    const styleIdx = mapping.indexOf("style");
-    const jobIdx = mapping.indexOf("jobno");
+    const qtyIdx = mapping.indexOf("qty");
     const soIdx = mapping.indexOf("salesOrder");
+    const poIdx = mapping.indexOf("poNumber");
+    const jobIdx = mapping.indexOf("jobNo");
+    const styleIdx = mapping.indexOf("style");
 
     for (let i = 0; i < rawRows.length; i++) {
       const r = rawRows[i];
       const q = qtyIdx >= 0 ? Number(String(r[qtyIdx] ?? "").replace(/,/g, "")) || 0 : 0;
-      totalOrderQty += q;
+      totalQty += q;
       const missingKey =
-        (poIdx < 0 || !String(r[poIdx] || "").trim()) ||
-        (styleIdx < 0 || !String(r[styleIdx] || "").trim()) ||
-        (jobIdx < 0 || !String(r[jobIdx] || "").trim()) ||
         (soIdx < 0 || !String(r[soIdx] || "").trim()) ||
+        (poIdx < 0 || !String(r[poIdx] || "").trim()) ||
+        (jobIdx < 0 || !String(r[jobIdx] || "").trim()) ||
+        (styleIdx < 0 || !String(r[styleIdx] || "").trim()) ||
         q <= 0;
       if (missingKey) abnormalCount++;
     }
 
     el.importSummaryBar.innerHTML = `
       <span>Rows: <strong>${formatNumber(rawRows.length)}</strong></span>
-      <span>Mapped columns: <strong>${mappedKeys.length}</strong> / ${state.importSession.headers.length}</span>
-      <span>Total Order Qty: <strong>${formatNumber(totalOrderQty)}</strong></span>
+      <span>Matched columns: <strong>${mappedKeys.length}</strong> / ${state.importSession.headers.length}</span>
+      <span>Total Qty: <strong>${formatNumber(totalQty)}</strong></span>
       <span>Abnormal rows: <strong style="color:var(--amber);">${formatNumber(abnormalCount)}</strong></span>
     `;
 
-    // Render first 5 rows preview
-    const sample = rawRows.slice(0, 5).map((r) => buildMappedRecord(r, mapping, defaultType));
-    const displayCols = previewCols.length > 0 ? previewCols.slice(0, 12) : COLUMNS.slice(0, 8);
+    const sample = rawRows.slice(0, 5).map((r) => buildMappedRecord(r, mapping));
+    const displayCols = previewCols.length > 0 ? previewCols.slice(0, 14) : COLUMNS.slice(0, 10);
     el.importPreviewTable.innerHTML = `
       <thead>
         <tr>${displayCols.map((c) => `<th>${escapeHtml(c.label)}</th>`).join("")}</tr>
@@ -1534,38 +1469,22 @@
   // Event Binding
   // ---------------------------------------------------------------------------
   function bindEvents() {
-    // Theme toggle
     el.themeToggle.addEventListener("click", () => {
       state.prefs.theme = state.prefs.theme === "dark" ? "light" : "dark";
       applyTheme();
       savePrefs();
     });
 
-    // Language switch
     el.langBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         state.prefs.lang = btn.dataset.lang;
         applyLanguage();
+        refreshSeasonOptions();
         savePrefs();
       });
     });
 
-    // KPI shortcuts
-    el.kpiTotalCard.addEventListener("click", () => {
-      clearAllFilters();
-    });
-    el.kpiInBtn.addEventListener("click", () => {
-      el.filterType.value = "IN";
-      syncTopFiltersFromInputs();
-      state.page = 1;
-      updateView();
-    });
-    el.kpiOutBtn.addEventListener("click", () => {
-      el.filterType.value = "OUT";
-      syncTopFiltersFromInputs();
-      state.page = 1;
-      updateView();
-    });
+    el.kpiTotalCard.addEventListener("click", clearAllFilters);
     el.kpiAbnormalCard.addEventListener("click", () => {
       el.filterAbnormal.value = el.filterAbnormal.value === "ABNORMAL" ? "ALL" : "ABNORMAL";
       syncTopFiltersFromInputs();
@@ -1573,7 +1492,6 @@
       updateView();
     });
 
-    // Top search form (instant + submit button)
     el.topFilterForm.addEventListener("submit", (e) => {
       e.preventDefault();
       syncTopFiltersFromInputs();
@@ -1587,7 +1505,7 @@
         updateView();
       });
     });
-    [el.filterType, el.filterDateFrom, el.filterDateTo, el.filterAbnormal].forEach((sel) => {
+    [el.filterSeason, el.filterDateFrom, el.filterDateTo, el.filterAbnormal].forEach((sel) => {
       sel.addEventListener("change", () => {
         syncTopFiltersFromInputs();
         state.page = 1;
@@ -1598,7 +1516,6 @@
     el.clearFiltersBtn.addEventListener("click", clearAllFilters);
     el.emptyClearBtn.addEventListener("click", clearAllFilters);
 
-    // Highlight abnormal toggle
     el.highlightAbnormalToggle.checked = state.prefs.highlightAbnormal;
     el.highlightAbnormalToggle.addEventListener("change", () => {
       state.prefs.highlightAbnormal = el.highlightAbnormalToggle.checked;
@@ -1622,6 +1539,15 @@
       renderTableHead();
       updateView();
     });
+    el.showCoreColsBtn.addEventListener("click", () => {
+      COLUMNS.forEach((c) => {
+        state.prefs.visibleCols[c.key] = Boolean(c.core);
+      });
+      savePrefs();
+      renderColumnPopover();
+      renderTableHead();
+      updateView();
+    });
     el.showAllColsBtn.addEventListener("click", () => {
       COLUMNS.forEach((c) => {
         state.prefs.visibleCols[c.key] = true;
@@ -1638,22 +1564,20 @@
       }
     });
 
-    // Reset sample dataset
     el.resetSampleBtn.addEventListener("click", () => {
-      if (!confirm("Reset table back to the 19 sample rows?")) return;
+      if (!confirm("Reset table back to the LC Nov.1 sample rows?")) return;
       state.records = SAMPLE_RECORDS.map((r) => ({ ...r }));
       state.selectedIds.clear();
       saveRecords();
+      refreshSeasonOptions();
       clearAllFilters();
       showToast("Sample dataset restored.", "success");
     });
 
-    // Export & Print
     el.exportExcelBtn.addEventListener("click", exportToExcel);
     el.exportCsvBtn.addEventListener("click", exportToCsv);
     el.printBtn.addEventListener("click", () => window.print());
 
-    // Bulk delete
     el.deleteSelectedBtn.addEventListener("click", () => {
       const count = state.selectedIds.size;
       if (count === 0) return;
@@ -1661,11 +1585,11 @@
       state.records = state.records.filter((r) => !state.selectedIds.has(r.id));
       state.selectedIds.clear();
       saveRecords();
+      refreshSeasonOptions();
       updateView();
       showToast(`Deleted ${count} record(s).`, "warning");
     });
 
-    // Table body delegation (checkboxes & row actions)
     el.tableBody.addEventListener("change", (e) => {
       if (e.target.classList.contains("row-checkbox")) {
         const id = e.target.dataset.id;
@@ -1688,7 +1612,6 @@
       else if (action === "delete") deleteRecord(id);
     });
 
-    // Pagination
     el.pageSizeSelect.addEventListener("change", () => {
       state.pageSize = el.pageSizeSelect.value;
       state.page = 1;
@@ -1709,13 +1632,6 @@
 
     // Add / Edit modal
     el.openAddBtn.addEventListener("click", openAddModal);
-    el.fillNowBtn.addEventListener("click", () => {
-      formFields.timestamp.value = formatDateTime(new Date());
-    });
-    Object.values(formFields).forEach((inp) => {
-      inp.addEventListener("input", updateModalAbnormalPreview);
-      inp.addEventListener("change", updateModalAbnormalPreview);
-    });
     el.recordForm.addEventListener("submit", (e) => {
       e.preventDefault();
       const payload = readRecordForm();
@@ -1730,11 +1646,12 @@
         showToast("New record added.", "success");
       }
       saveRecords();
+      refreshSeasonOptions();
       closeModal(el.recordModal);
       updateView();
     });
 
-    // Import Excel / CSV modal
+    // Import modal
     el.openImportBtn.addEventListener("click", () => {
       resetImportModal();
       openModal(el.importModal);
@@ -1757,9 +1674,6 @@
     el.importSheetSelect.addEventListener("change", () => {
       loadWorkbookSheet(el.importSheetSelect.value);
     });
-    el.importDefaultType.addEventListener("change", () => {
-      if (state.importSession.rawRows.length) renderImportPreview();
-    });
     el.mappingGrid.addEventListener("change", (e) => {
       const idx = e.target.dataset.mapIdx;
       if (idx === undefined) return;
@@ -1770,9 +1684,7 @@
     el.confirmImportBtn.addEventListener("click", () => {
       const { rawRows, mapping, fileName } = state.importSession;
       if (!rawRows || rawRows.length === 0) return;
-
-      const defaultType = el.importDefaultType.value;
-      const imported = rawRows.map((cols) => buildMappedRecord(cols, mapping, defaultType));
+      const imported = rawRows.map((cols) => buildMappedRecord(cols, mapping));
       const mode = el.importModeSelect.value;
 
       if (mode === "replace") {
@@ -1782,27 +1694,13 @@
         state.records = [...imported, ...state.records];
       }
 
-      // Auto-reveal any optional SAP/LC columns that were mapped
-      let colsChanged = false;
-      COLUMNS.forEach((col) => {
-        if (col.optional && mapping.includes(col.key) && !state.prefs.visibleCols[col.key]) {
-          state.prefs.visibleCols[col.key] = true;
-          colsChanged = true;
-        }
-      });
-      if (colsChanged) {
-        savePrefs();
-        renderColumnPopover();
-        renderTableHead();
-      }
-
       saveRecords();
+      refreshSeasonOptions();
       closeModal(el.importModal);
       clearAllFilters();
       showToast(`Imported ${formatNumber(imported.length)} rows from ${fileName}.`, "success");
     });
 
-    // Close modals via [data-close], backdrop click, or Escape
     document.querySelectorAll("[data-close]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const target = document.getElementById(btn.dataset.close);
@@ -1829,6 +1727,8 @@
     await loadState();
     applyTheme();
     applyLanguage();
+    buildRecordFormGrid();
+    refreshSeasonOptions();
     renderColumnPopover();
     renderTableHead();
     bindEvents();
