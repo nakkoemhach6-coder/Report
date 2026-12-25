@@ -18,7 +18,12 @@
       km: "ទម្រង់ LC Nov.1 · តាមដានការផលិត និងការដឹកជញ្ជូន",
       both: "LC Nov.1 Format · Production & Shipment Tracking",
     },
-    importCsv: { en: "Import Excel / CSV", km: "នាំចូល Excel / CSV", both: "Import Excel / CSV" },
+    importOrders: { en: "Import Orders", km: "នាំចូល Order (ទាំងអស់)", both: "Import Orders" },
+    importPacking: {
+      en: "Import Packing / Packplan",
+      km: "នាំចូល Packing / Packplan",
+      both: "Import Packing / Packplan",
+    },
     addRecord: { en: "Add Record", km: "បន្ថែមទិន្នន័យ", both: "Add Record · បន្ថែម" },
     kpiTotalRows: { en: "Matching Rows", km: "ចំនួនជួរត្រូវគ្នា", both: "Matching Rows · ជួរត្រូវគ្នា" },
     kpiTotalQty: { en: "Total Qty", km: "បរិមាណ Qty សរុប", both: "Total Qty · បរិមាណសរុប" },
@@ -262,7 +267,7 @@
     return `${po}||${item}`;
   }
 
-  // Builds lookup map of existing LOCKED create dates keyed by PO Number + PoItem.
+  // Builds lookup map of existing Packing/Packplan numbers & LOCKED create dates keyed by PO Number + PoItem.
   // If multiple rows share the same PO+PoItem, keeps the earliest valid date for each field.
   function buildExistingDateIndex() {
     const map = new Map();
@@ -270,12 +275,18 @@
       const k = getPoItemKey(rec);
       if (!k) return;
       const cur = map.get(k) || {
+        packingNo: "",
+        packplanNo: "",
         packingListCreateDate: "",
         packplanCreateDate: "",
       };
+      const plNo = isValidDocNo(rec.packingNo) ? String(rec.packingNo).trim() : "";
+      const ppNo = isValidDocNo(rec.packplanNo) ? String(rec.packplanNo).trim() : "";
       const plDate = isValidDateValue(rec.packingListCreateDate) ? String(rec.packingListCreateDate).trim() : "";
       const ppDate = isValidDateValue(rec.packplanCreateDate) ? String(rec.packplanCreateDate).trim() : "";
 
+      if (plNo && !cur.packingNo) cur.packingNo = plNo;
+      if (ppNo && !cur.packplanNo) cur.packplanNo = ppNo;
       if (plDate && (!cur.packingListCreateDate || plDate < cur.packingListCreateDate)) {
         cur.packingListCreateDate = plDate;
       }
@@ -463,6 +474,7 @@
     editingId: null,
     dataAsOf: new Date(),
     importSession: {
+      kind: "orders", // "orders" | "packing"
       workbook: null,
       headers: [],
       rawRows: [],
@@ -484,7 +496,8 @@
   const el = {
     themeToggle: document.getElementById("themeToggle"),
     langBtns: document.querySelectorAll(".lang-btn"),
-    openImportBtn: document.getElementById("openImportBtn"),
+    openImportOrdersBtn: document.getElementById("openImportOrdersBtn"),
+    openImportPackingBtn: document.getElementById("openImportPackingBtn"),
     openAddBtn: document.getElementById("openAddBtn"),
     kpiTotalCard: document.getElementById("kpiTotalCard"),
     kpiRowsValue: document.getElementById("kpiRowsValue"),
@@ -537,6 +550,10 @@
     modalAbnormalBanner: document.getElementById("modalAbnormalBanner"),
     modalAbnormalReasons: document.getElementById("modalAbnormalReasons"),
     importModal: document.getElementById("importModal"),
+    importModalTitle: document.getElementById("importModalTitle"),
+    importModeBanner: document.getElementById("importModeBanner"),
+    importModeGroup: document.getElementById("importModeGroup"),
+    importDupGroup: document.getElementById("importDupGroup"),
     csvDropzone: document.getElementById("csvDropzone"),
     csvFileInput: document.getElementById("csvFileInput"),
     selectedFileLabel: document.getElementById("selectedFileLabel"),
@@ -1625,8 +1642,13 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Smart Excel / CSV Import Pipeline (1-to-1 match with all 39 LC Nov.1 headers)
+  // Dual Import Pipeline:
+  //   kind === "orders"  -> All order columns EXCEPT Packing No & Packplan NO
+  //   kind === "packing" -> ONLY update Packing No & Packplan NO by PO Number + PoItem
   // ---------------------------------------------------------------------------
+  const PACKING_FIELDS = new Set(["packingNo", "packplanNo", "packingListCreateDate", "packplanCreateDate"]);
+  const PACKING_IMPORT_ALLOWED = new Set(["poNumber", "poItem", ...PACKING_FIELDS]);
+
   function setImportStatus(msg, kind = "info") {
     if (!msg) {
       el.importStatus.hidden = true;
@@ -1638,16 +1660,35 @@
     el.importStatus.textContent = msg;
   }
 
-  function resetImportModal() {
-    state.importSession = { workbook: null, headers: [], rawRows: [], mapping: [], fileName: "" };
+  function resetImportModal(kind = "orders") {
+    state.importSession = { kind, workbook: null, headers: [], rawRows: [], mapping: [], fileName: "" };
     el.csvFileInput.value = "";
     el.selectedFileLabel.textContent = "No file selected";
     el.importParsedPanel.hidden = true;
     el.confirmImportBtn.disabled = true;
     setImportStatus("");
+
+    if (kind === "packing") {
+      el.importModalTitle.textContent = "Import Packing / Packplan · នាំចូល Packing No & Packplan NO";
+      el.importModeBanner.className = "import-mode-banner packing";
+      el.importModeBanner.innerHTML =
+        "<strong>Update Mode (Packing / Packplan only):</strong> Matches existing rows by <strong>PO Number + PoItem</strong> and updates only <strong>Packing No</strong> &amp; <strong>Packplan NO</strong>. Ignores <code>0</code>, <code>#N/A</code>, and blank cells. Once a Create Date is saved, it stays <strong>locked</strong>.";
+      el.importModeGroup.hidden = true;
+      el.importDupGroup.hidden = true;
+      el.confirmImportBtn.textContent = "Update Packing / Packplan";
+    } else {
+      el.importModalTitle.textContent = "Import Orders · នាំចូលទិន្នន័យ Order ទាំងអស់";
+      el.importModeBanner.className = "import-mode-banner";
+      el.importModeBanner.innerHTML =
+        "<strong>Orders Mode (All columns EXCEPT Packing No &amp; Packplan NO):</strong> Automatically skips Packing No, Packplan NO, and Create Date columns. Existing Packing / Packplan values and locked dates are preserved on Replace.";
+      el.importModeGroup.hidden = false;
+      el.importDupGroup.hidden = false;
+      el.confirmImportBtn.textContent = "Import Orders";
+    }
   }
 
   function autoMapHeaders(headers) {
+    const kind = state.importSession.kind;
     const used = new Set();
     return headers.map((h) => {
       const norm = normalizeHeader(h);
@@ -1659,6 +1700,10 @@
         target = "packplanNo";
       }
       if (!target || used.has(target)) return "";
+
+      if (kind === "orders" && PACKING_FIELDS.has(target)) return "";
+      if (kind === "packing" && !PACKING_IMPORT_ALLOWED.has(target)) return "";
+
       used.add(target);
       return target;
     });
@@ -1668,6 +1713,8 @@
     const rec = makeEmptyRecord();
     mapping.forEach((targetKey, i) => {
       if (!targetKey) return;
+      // Orders mode never takes Packing / Packplan values from the uploaded file
+      if (state.importSession.kind === "orders" && PACKING_FIELDS.has(targetKey)) return;
       const val = String(cols[i] ?? "").trim();
       if (targetKey === "qty") {
         rec.qty = Number(val.replace(/,/g, "")) || 0;
@@ -1675,16 +1722,33 @@
         rec[targetKey] = val;
       }
     });
+
+    // In Orders mode, preserve any existing Packing / Packplan & locked Create Dates for the same PO+PoItem
+    if (state.importSession.kind === "orders" && existingIndex) {
+      const prev = existingIndex.get(getPoItemKey(rec));
+      if (prev) {
+        if (prev.packingNo) rec.packingNo = prev.packingNo;
+        if (prev.packplanNo) rec.packplanNo = prev.packplanNo;
+        if (prev.packingListCreateDate) rec.packingListCreateDate = prev.packingListCreateDate;
+        if (prev.packplanCreateDate) rec.packplanCreateDate = prev.packplanCreateDate;
+      }
+    }
+
     return applyAutoCreateDates(rec, existingIndex, todayStr);
   }
 
   function renderMappingGrid() {
-    const { headers, mapping } = state.importSession;
+    const { headers, mapping, kind } = state.importSession;
+    const allowedCols =
+      kind === "packing"
+        ? COLUMNS.filter((c) => PACKING_IMPORT_ALLOWED.has(c.key))
+        : COLUMNS.filter((c) => !PACKING_FIELDS.has(c.key));
+
     const optionHtml = (selected) =>
       `<option value="">— Ignore —</option>` +
-      COLUMNS.map(
-        (c) => `<option value="${c.key}"${c.key === selected ? " selected" : ""}>${escapeHtml(c.label)}</option>`
-      ).join("");
+      allowedCols
+        .map((c) => `<option value="${c.key}"${c.key === selected ? " selected" : ""}>${escapeHtml(c.label)}</option>`)
+        .join("");
 
     el.mappingGrid.innerHTML = headers
       .map(
@@ -1696,6 +1760,147 @@
         `
       )
       .join("");
+  }
+
+  // Computes a safe, lock-preserving update plan for Import Packing / Packplan mode
+  function computePackingUpdatePlan(rawRows, mapping, todayStr = todayDateStr()) {
+    const poIdx = mapping.indexOf("poNumber");
+    const itemIdx = mapping.indexOf("poItem");
+    const plIdx = mapping.indexOf("packingNo");
+    const ppIdx = mapping.indexOf("packplanNo");
+    const plDateIdx = mapping.indexOf("packingListCreateDate");
+    const ppDateIdx = mapping.indexOf("packplanCreateDate");
+
+    const hasKeyCols = poIdx >= 0 && itemIdx >= 0;
+    const hasDataCols = plIdx >= 0 || ppIdx >= 0;
+    const existingIndex = buildExistingDateIndex();
+
+    // First collect unique updates per PO Number + PoItem (keeps first valid value per file)
+    const incomingMap = new Map();
+    let ignoredInvalidCount = 0;
+
+    rawRows.forEach((cols) => {
+      if (!hasKeyCols) return;
+      const po = String(cols[poIdx] ?? "").trim();
+      const item = String(cols[itemIdx] ?? "").trim();
+      const key = getPoItemKey({ poNumber: po, poItem: item });
+      if (!key) return;
+
+      const rawPl = plIdx >= 0 ? String(cols[plIdx] ?? "").trim() : "";
+      const rawPp = ppIdx >= 0 ? String(cols[ppIdx] ?? "").trim() : "";
+      const rawPlDate = plDateIdx >= 0 ? String(cols[plDateIdx] ?? "").trim() : "";
+      const rawPpDate = ppDateIdx >= 0 ? String(cols[ppDateIdx] ?? "").trim() : "";
+
+      const validPl = isValidDocNo(rawPl) ? rawPl : "";
+      const validPp = isValidDocNo(rawPp) ? rawPp : "";
+      if (!validPl && !validPp) {
+        ignoredInvalidCount++;
+        return;
+      }
+
+      const cur = incomingMap.get(key) || {
+        po,
+        item,
+        packingNo: "",
+        packplanNo: "",
+        packingListCreateDate: "",
+        packplanCreateDate: "",
+      };
+      if (validPl && !cur.packingNo) {
+        cur.packingNo = validPl;
+        if (isValidDateValue(rawPlDate)) cur.packingListCreateDate = rawPlDate;
+      }
+      if (validPp && !cur.packplanNo) {
+        cur.packplanNo = validPp;
+        if (isValidDateValue(rawPpDate)) cur.packplanCreateDate = rawPpDate;
+      }
+      incomingMap.set(key, cur);
+    });
+
+    const updatesByKey = new Map();
+    const previewRows = [];
+    let matchedCount = 0;
+    let notFoundCount = 0;
+    let plUpdatedCount = 0;
+    let ppUpdatedCount = 0;
+    let lockedCount = 0;
+
+    incomingMap.forEach((inc, key) => {
+      const prev = existingIndex.get(key);
+      if (!prev) {
+        notFoundCount++;
+        return;
+      }
+      matchedCount++;
+
+      const nextPl = inc.packingNo || prev.packingNo;
+      const nextPp = inc.packplanNo || prev.packplanNo;
+
+      // Permanent lock on first saved Create Date per PO Number + PoItem
+      let nextPlDate = prev.packingListCreateDate;
+      let plDateLocked = false;
+      if (inc.packingNo) {
+        plUpdatedCount++;
+        if (isValidDateValue(prev.packingListCreateDate)) {
+          nextPlDate = prev.packingListCreateDate;
+          plDateLocked = true;
+          lockedCount++;
+        } else {
+          nextPlDate = isValidDateValue(inc.packingListCreateDate) ? inc.packingListCreateDate : todayStr;
+        }
+      }
+
+      let nextPpDate = prev.packplanCreateDate;
+      let ppDateLocked = false;
+      if (inc.packplanNo) {
+        ppUpdatedCount++;
+        if (isValidDateValue(prev.packplanCreateDate)) {
+          nextPpDate = prev.packplanCreateDate;
+          ppDateLocked = true;
+          lockedCount++;
+        } else {
+          nextPpDate = isValidDateValue(inc.packplanCreateDate) ? inc.packplanCreateDate : todayStr;
+        }
+      }
+
+      const patch = {
+        updatePl: Boolean(inc.packingNo),
+        updatePp: Boolean(inc.packplanNo),
+        packingNo: nextPl,
+        packplanNo: nextPp,
+        packingListCreateDate: nextPlDate,
+        packplanCreateDate: nextPpDate,
+      };
+      updatesByKey.set(key, patch);
+
+      if (previewRows.length < 6) {
+        previewRows.push({
+          po: inc.po,
+          item: inc.item,
+          oldPl: prev.packingNo,
+          newPl: patch.packingNo,
+          plDate: patch.packingListCreateDate,
+          plDateLocked,
+          oldPp: prev.packplanNo,
+          newPp: patch.packplanNo,
+          ppDate: patch.packplanCreateDate,
+          ppDateLocked,
+        });
+      }
+    });
+
+    return {
+      hasKeyCols,
+      hasDataCols,
+      updatesByKey,
+      previewRows,
+      matchedCount,
+      notFoundCount,
+      ignoredInvalidCount,
+      plUpdatedCount,
+      ppUpdatedCount,
+      lockedCount,
+    };
   }
 
   function getExactLineKey(rec) {
@@ -1763,10 +1968,87 @@
   }
 
   function renderImportPreview() {
-    const { rawRows, mapping } = state.importSession;
+    const { rawRows, mapping, kind } = state.importSession;
+    const todayStr = todayDateStr();
+
+    // --- Packing / Packplan UPDATE Preview ---
+    if (kind === "packing") {
+      const plan = computePackingUpdatePlan(rawRows, mapping, todayStr);
+      if (!plan.hasKeyCols) {
+        el.importSummaryBar.innerHTML =
+          `<span style="color:var(--rose);font-weight:600;">Please map both PO Number and PoItem in Column Mapping below.</span>`;
+        el.importPreviewTable.innerHTML = "";
+        el.confirmImportBtn.disabled = true;
+        return;
+      }
+      if (!plan.hasDataCols) {
+        el.importSummaryBar.innerHTML =
+          `<span style="color:var(--rose);font-weight:600;">Please map Packing No and/or Packplan NO in Column Mapping below.</span>`;
+        el.importPreviewTable.innerHTML = "";
+        el.confirmImportBtn.disabled = true;
+        return;
+      }
+
+      el.importSummaryBar.innerHTML = `
+        <span>File rows: <strong>${formatNumber(rawRows.length)}</strong></span>
+        <span>Matched PO+PoItem: <strong style="color:var(--emerald);">${formatNumber(plan.matchedCount)}</strong></span>
+        <span>Packing No updates: <strong>${formatNumber(plan.plUpdatedCount)}</strong></span>
+        <span>Packplan NO updates: <strong>${formatNumber(plan.ppUpdatedCount)}</strong></span>
+        <span>Dates locked (kept): <strong style="color:var(--primary);">${formatNumber(plan.lockedCount)}</strong></span>
+        <span>Ignored (0/#N/A/blank): <strong style="color:var(--text-muted);">${formatNumber(plan.ignoredInvalidCount)}</strong></span>
+        <span>Not in table: <strong style="color:${plan.notFoundCount > 0 ? "var(--amber)" : "var(--text-muted)"};">${formatNumber(plan.notFoundCount)}</strong></span>
+      `;
+
+      el.importPreviewTable.innerHTML = `
+        <thead>
+          <tr>
+            <th>PO Number</th>
+            <th>PoItem</th>
+            <th>Packing No</th>
+            <th>Packing List Create Date</th>
+            <th>Packplan NO</th>
+            <th>Packplan Create Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${plan.previewRows.length > 0
+            ? plan.previewRows
+                .map((p) => {
+                  const plCell = p.oldPl && p.oldPl !== p.newPl
+                    ? `<span class="diff-old">${escapeHtml(p.oldPl)}</span><span class="diff-new">${escapeHtml(p.newPl)}</span>`
+                    : `<span class="${p.newPl ? "diff-new" : ""}">${escapeHtml(p.newPl || "—")}</span>`;
+                  const ppCell = p.oldPp && p.oldPp !== p.newPp
+                    ? `<span class="diff-old">${escapeHtml(p.oldPp)}</span><span class="diff-new">${escapeHtml(p.newPp)}</span>`
+                    : `<span class="${p.newPp ? "diff-new" : ""}">${escapeHtml(p.newPp || "—")}</span>`;
+                  const plDateCell = p.plDate
+                    ? `<span class="${p.plDateLocked ? "diff-locked" : "diff-new"}">${escapeHtml(p.plDate)}${p.plDateLocked ? " 🔒" : ""}</span>`
+                    : "—";
+                  const ppDateCell = p.ppDate
+                    ? `<span class="${p.ppDateLocked ? "diff-locked" : "diff-new"}">${escapeHtml(p.ppDate)}${p.ppDateLocked ? " 🔒" : ""}</span>`
+                    : "—";
+                  return `
+                    <tr>
+                      <td>${escapeHtml(p.po)}</td>
+                      <td>${escapeHtml(p.item)}</td>
+                      <td>${plCell}</td>
+                      <td>${plDateCell}</td>
+                      <td>${ppCell}</td>
+                      <td>${ppDateCell}</td>
+                    </tr>
+                  `;
+                })
+                .join("")
+            : `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:12px;">No matching PO Number + PoItem with valid Packing No / Packplan NO found.</td></tr>`}
+        </tbody>
+      `;
+
+      el.confirmImportBtn.disabled = plan.matchedCount === 0;
+      return;
+    }
+
+    // --- Orders Import Preview (all columns EXCEPT Packing No & Packplan NO) ---
     const mappedKeys = [...new Set(mapping.filter(Boolean))];
     const existingIndex = buildExistingDateIndex();
-    const todayStr = todayDateStr();
     const mode = el.importModeSelect.value;
     const dupMode = el.importDupModeSelect.value;
 
@@ -1775,19 +2057,15 @@
 
     let totalQty = 0;
     let abnormalCount = 0;
-    let packingCount = 0;
-    let packplanCount = 0;
-    let lockedDateCount = 0;
+    let preservedCount = 0;
 
     for (let i = 0; i < kept.length; i++) {
       const rec = kept[i];
       totalQty += Number(rec.qty) || 0;
-      if (isValidDocNo(rec.packingNo)) packingCount++;
-      if (isValidDocNo(rec.packplanNo)) packplanCount++;
       if (isAbnormal(rec)) abnormalCount++;
       const prev = existingIndex.get(getPoItemKey(rec));
-      if (prev && (isValidDateValue(prev.packingListCreateDate) || isValidDateValue(prev.packplanCreateDate))) {
-        lockedDateCount++;
+      if (prev && (prev.packingNo || prev.packplanNo || prev.packingListCreateDate || prev.packplanCreateDate)) {
+        preservedCount++;
       }
     }
 
@@ -1795,18 +2073,13 @@
       <span>File rows: <strong>${formatNumber(rawRows.length)}</strong></span>
       <span>Will import: <strong style="color:var(--emerald);">${formatNumber(kept.length)}</strong></span>
       <span>Duplicates cut: <strong style="color:${skippedCount > 0 ? "var(--rose)" : "var(--text-muted)"};">${formatNumber(skippedCount)}</strong></span>
-      <span>Dates kept (locked): <strong style="color:var(--primary);">${formatNumber(lockedDateCount)}</strong></span>
+      ${mode === "replace" && preservedCount > 0 ? `<span>Packing kept: <strong style="color:var(--primary);">${formatNumber(preservedCount)}</strong></span>` : ""}
       <span>Total Qty: <strong>${formatNumber(totalQty)}</strong></span>
-      <span>Packing No: <strong>${formatNumber(packingCount)}</strong></span>
-      <span>Packplan NO: <strong>${formatNumber(packplanCount)}</strong></span>
       <span>Abnormal: <strong style="color:var(--amber);">${formatNumber(abnormalCount)}</strong></span>
     `;
 
     const sample = kept.slice(0, 5);
-    const previewKeys = new Set(mappedKeys);
-    if (packingCount > 0) previewKeys.add("packingListCreateDate");
-    if (packplanCount > 0) previewKeys.add("packplanCreateDate");
-    const finalPreviewCols = COLUMNS.filter((c) => previewKeys.has(c.key));
+    const finalPreviewCols = COLUMNS.filter((c) => mappedKeys.includes(c.key));
     const displayCols = finalPreviewCols.length > 0 ? finalPreviewCols.slice(0, 14) : COLUMNS.slice(0, 10);
     el.importPreviewTable.innerHTML = `
       <thead>
@@ -2132,9 +2405,13 @@
       updateView();
     });
 
-    // Import modal
-    el.openImportBtn.addEventListener("click", () => {
-      resetImportModal();
+    // Dual Import modals
+    el.openImportOrdersBtn.addEventListener("click", () => {
+      resetImportModal("orders");
+      openModal(el.importModal);
+    });
+    el.openImportPackingBtn.addEventListener("click", () => {
+      resetImportModal("packing");
       openModal(el.importModal);
     });
     el.csvDropzone.addEventListener("click", () => el.csvFileInput.click());
@@ -2169,10 +2446,45 @@
     });
     el.downloadTemplateBtn.addEventListener("click", downloadTemplateCsv);
     el.confirmImportBtn.addEventListener("click", () => {
-      const { rawRows, mapping, fileName } = state.importSession;
+      const { rawRows, mapping, fileName, kind } = state.importSession;
       if (!rawRows || rawRows.length === 0) return;
-      const existingIndex = buildExistingDateIndex();
       const todayStr = todayDateStr();
+
+      // --- Mode 2: Update Packing No & Packplan NO only ---
+      if (kind === "packing") {
+        const plan = computePackingUpdatePlan(rawRows, mapping, todayStr);
+        if (plan.matchedCount === 0) {
+          showToast("No matching PO Number + PoItem found to update.", "warning");
+          return;
+        }
+        let updatedRowCount = 0;
+        state.records = state.records.map((rec) => {
+          const patch = plan.updatesByKey.get(getPoItemKey(rec));
+          if (!patch) return rec;
+          updatedRowCount++;
+          return {
+            ...rec,
+            packingNo: patch.updatePl ? patch.packingNo : rec.packingNo,
+            packingListCreateDate: patch.updatePl ? patch.packingListCreateDate : rec.packingListCreateDate,
+            packplanNo: patch.updatePp ? patch.packplanNo : rec.packplanNo,
+            packplanCreateDate: patch.updatePp ? patch.packplanCreateDate : rec.packplanCreateDate,
+          };
+        });
+        saveRecords();
+        closeModal(el.importModal);
+        updateView();
+        showToast(
+          `Updated ${formatNumber(plan.matchedCount)} PO+PoItem (${formatNumber(updatedRowCount)} rows) from ${fileName}` +
+            (plan.lockedCount ? ` · ${formatNumber(plan.lockedCount)} date(s) kept locked` : "") +
+            (plan.notFoundCount ? ` · ${formatNumber(plan.notFoundCount)} not found` : "") +
+            ".",
+          "success"
+        );
+        return;
+      }
+
+      // --- Mode 1: Import Orders (all data EXCEPT Packing No & Packplan NO) ---
+      const existingIndex = buildExistingDateIndex();
       const mode = el.importModeSelect.value;
       const dupMode = el.importDupModeSelect.value;
       const allMapped = rawRows.map((cols) => buildMappedRecord(cols, mapping, existingIndex, todayStr));
@@ -2182,9 +2494,6 @@
         showToast(`All ${formatNumber(skippedCount)} rows were duplicate PO Number + PoItem and skipped.`, "warning");
         return;
       }
-
-      const plDated = kept.filter((r) => r.packingListCreateDate).length;
-      const ppDated = kept.filter((r) => r.packplanCreateDate).length;
 
       if (mode === "replace") {
         state.records = kept;
@@ -2198,11 +2507,7 @@
       closeModal(el.importModal);
       clearAllFilters();
       const dupNote = skippedCount > 0 ? ` · Cut ${formatNumber(skippedCount)} duplicate(s)` : "";
-      const dateNote =
-        plDated || ppDated
-          ? ` · Create dates: Packing ${formatNumber(plDated)}, Packplan ${formatNumber(ppDated)}`
-          : "";
-      showToast(`Imported ${formatNumber(kept.length)} rows from ${fileName}${dupNote}${dateNote}.`, "success");
+      showToast(`Imported ${formatNumber(kept.length)} order rows from ${fileName}${dupNote}.`, "success");
     });
 
     document.querySelectorAll("[data-close]").forEach((btn) => {

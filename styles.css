@@ -312,6 +312,55 @@ body {
   background: var(--emerald-bg);
 }
 
+.btn-packing {
+  background: var(--emerald-bg);
+  border-color: var(--emerald-border);
+  color: var(--emerald);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-packing:hover:not(:disabled) {
+  background: #d1fae5;
+  border-color: var(--emerald);
+}
+
+[data-theme="dark"] .btn-packing:hover:not(:disabled) {
+  background: rgba(16, 185, 129, 0.25);
+}
+
+.import-mode-banner {
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  line-height: 1.45;
+  border: 1px solid var(--primary-border);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.import-mode-banner.packing {
+  border-color: var(--emerald-border);
+  background: var(--emerald-bg);
+  color: var(--emerald);
+}
+
+.diff-old {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  font-size: 11px;
+  margin-right: 4px;
+}
+
+.diff-new {
+  color: var(--emerald);
+  font-weight: 700;
+}
+
+.diff-locked {
+  color: var(--primary);
+  font-weight: 600;
+}
+
 .btn-ghost {
   background: transparent;
   color: var(--text-secondary);

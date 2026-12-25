@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body>
   <div class="app-shell">
@@ -48,11 +48,19 @@
           </svg>
         </button>
 
-        <button type="button" class="btn btn-secondary" id="openImportBtn">
+        <button type="button" class="btn btn-secondary" id="openImportOrdersBtn" title="Import all order data EXCEPT Packing No & Packplan NO">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-linecap="round" stroke-linejoin="round"></path>
           </svg>
-          <span data-i18n="importCsv">Import Excel / CSV</span>
+          <span data-i18n="importOrders">Import Orders</span>
+        </button>
+
+        <button type="button" class="btn btn-packing" id="openImportPackingBtn" title="Upload Packing No & Packplan NO only (matched by PO Number + PoItem)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"></path>
+          </svg>
+          <span data-i18n="importPacking">Import Packing / Packplan</span>
         </button>
 
         <button type="button" class="btn btn-primary" id="openAddBtn">
@@ -352,6 +360,8 @@
         <button type="button" class="btn btn-icon modal-close" data-close="importModal" aria-label="Close">×</button>
       </div>
       <div class="modal-body">
+        <div class="import-mode-banner" id="importModeBanner"></div>
+
         <div class="dropzone" id="csvDropzone">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-linecap="round" stroke-linejoin="round"></path>
@@ -371,19 +381,19 @@
 
         <!-- Parsed Workbook Controls -->
         <div class="import-parsed-panel" id="importParsedPanel" hidden>
-          <div class="import-controls-grid">
+          <div class="import-controls-grid" id="importControlsGrid">
             <div class="form-group">
               <label for="importSheetSelect" data-i18n="sheetLabel">Worksheet / Sheet</label>
               <select id="importSheetSelect"></select>
             </div>
-            <div class="form-group">
+            <div class="form-group" id="importModeGroup">
               <label for="importModeSelect" data-i18n="importModeLabel">Import Mode</label>
               <select id="importModeSelect">
                 <option value="append" data-i18n="importAppend">Append to existing rows</option>
                 <option value="replace" data-i18n="importReplace">Replace all rows</option>
               </select>
             </div>
-            <div class="form-group">
+            <div class="form-group" id="importDupGroup">
               <label for="importDupModeSelect" data-i18n="dupModeLabel">Duplicate PO + PoItem</label>
               <select id="importDupModeSelect">
                 <option value="smart" data-i18n="dupSmart">Cut duplicates (keep sizes)</option>
@@ -425,7 +435,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="importer.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="importer.js?v=11"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
