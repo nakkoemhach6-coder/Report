@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
   <div class="app-shell">
@@ -245,6 +245,13 @@
               </svg>
               <span data-i18n="printBtn">Print</span>
             </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="clearPackplanBtn" title="Clear all Packplan NO and Packplan Create Date values only">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.8 2.4c.8-.8 2-.8 2.8 0l5 5c.8.8.8 2 0 2.8L12 20" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="m6 11 7 7" stroke-linecap="round"></path>
+              </svg>
+              <span data-i18n="clearPackplanBtn">Clear Packplan</span>
+            </button>
             <button type="button" class="btn btn-danger-ghost btn-sm" id="deleteSelectedBtn" hidden>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
@@ -418,7 +425,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="importer.js?v=9"></script>
-  <script src="app.js?v=9"></script>
+  <script src="importer.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

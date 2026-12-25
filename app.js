@@ -69,6 +69,11 @@
     clearFilters: { en: "Clear filters", km: "លុបការច្រោះ", both: "Clear filters" },
     exportExcel: { en: "Export Excel", km: "នាំចេញ Excel", both: "Export Excel" },
     printBtn: { en: "Print", km: "បោះពុម្ព", both: "Print" },
+    clearPackplanBtn: {
+      en: "Clear Packplan",
+      km: "លុប Packplan",
+      both: "Clear Packplan",
+    },
     highlightAbnormal: { en: "Highlight abnormal", km: "បន្លិចទិន្នន័យខុសប្រក្រតី", both: "Highlight abnormal" },
     emptyTitle: { en: "No matching records found", km: "មិនមានទិន្នន័យត្រូវគ្នាទេ", both: "No matching records found" },
     emptyDesc: {
@@ -510,6 +515,7 @@
     exportExcelBtn: document.getElementById("exportExcelBtn"),
     exportCsvBtn: document.getElementById("exportCsvBtn"),
     printBtn: document.getElementById("printBtn"),
+    clearPackplanBtn: document.getElementById("clearPackplanBtn"),
     deleteSelectedBtn: document.getElementById("deleteSelectedBtn"),
     deleteSelectedLabel: document.getElementById("deleteSelectedLabel"),
     groupByPoItemToggle: document.getElementById("groupByPoItemToggle"),
@@ -2001,6 +2007,31 @@
     el.exportExcelBtn.addEventListener("click", exportToExcel);
     el.exportCsvBtn.addEventListener("click", exportToCsv);
     el.printBtn.addEventListener("click", () => window.print());
+
+    el.clearPackplanBtn.addEventListener("click", () => {
+      const filledCount = state.records.filter(
+        (r) => String(r.packplanNo || "").trim() || String(r.packplanCreateDate || "").trim()
+      ).length;
+      if (filledCount === 0) {
+        showToast("Packplan NO and Packplan Create Date are already empty.", "info");
+        return;
+      }
+      if (
+        !confirm(
+          `Clear Packplan NO & Packplan Create Date from ${formatNumber(filledCount)} row(s)?\n(All other columns including Packing No & Packing List Create Date will stay unchanged.)`
+        )
+      ) {
+        return;
+      }
+      state.records = state.records.map((r) => ({
+        ...r,
+        packplanNo: "",
+        packplanCreateDate: "",
+      }));
+      saveRecords();
+      updateView();
+      showToast(`Cleared Packplan NO & Create Date from ${formatNumber(filledCount)} row(s).`, "success");
+    });
 
     el.deleteSelectedBtn.addEventListener("click", () => {
       const count = state.selectedIds.size;
