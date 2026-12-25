@@ -192,18 +192,35 @@
   HEADER_ALIASES.soli = "li";
   HEADER_ALIASES.tsize = "size";
   HEADER_ALIASES.csize = "size";
-  // Packing / Packplan aliases
+  // Packing / Packplan aliases (explicit separation so Packing No never maps to Packplan NO)
+  HEADER_ALIASES.packingno = "packingNo";
+  HEADER_ALIASES.packing = "packingNo";
+  HEADER_ALIASES.packingnum = "packingNo";
+  HEADER_ALIASES.packingnumber = "packingNo";
   HEADER_ALIASES.packinglist = "packingNo";
   HEADER_ALIASES.packinglistno = "packingNo";
+  HEADER_ALIASES.packinglistnum = "packingNo";
   HEADER_ALIASES.packinglistnumber = "packingNo";
   HEADER_ALIASES.plno = "packingNo";
+  HEADER_ALIASES.plnum = "packingNo";
+  HEADER_ALIASES.plnumber = "packingNo";
+  HEADER_ALIASES.pkl = "packingNo";
+  HEADER_ALIASES.pklno = "packingNo";
+  HEADER_ALIASES.packplanno = "packplanNo";
   HEADER_ALIASES.packplan = "packplanNo";
+  HEADER_ALIASES.packplannum = "packplanNo";
   HEADER_ALIASES.packplannumber = "packplanNo";
   HEADER_ALIASES.packingplan = "packplanNo";
   HEADER_ALIASES.packingplanno = "packplanNo";
+  HEADER_ALIASES.packingplannumber = "packplanNo";
+  HEADER_ALIASES.ppno = "packplanNo";
+  HEADER_ALIASES.ppnum = "packplanNo";
+  HEADER_ALIASES.ppnumber = "packplanNo";
+  HEADER_ALIASES.packinglistcreatedate = "packingListCreateDate";
   HEADER_ALIASES.packingcreatedate = "packingListCreateDate";
   HEADER_ALIASES.packinglistdate = "packingListCreateDate";
   HEADER_ALIASES.plcreatedate = "packingListCreateDate";
+  HEADER_ALIASES.packplancreatedate = "packplanCreateDate";
   HEADER_ALIASES.packplandate = "packplanCreateDate";
   HEADER_ALIASES.ppcreatedate = "packplanCreateDate";
   HEADER_ALIASES.packingplancreatedate = "packplanCreateDate";
@@ -214,59 +231,83 @@
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   }
 
-  // Unique row key for preserving original create dates on re-import
-  function getRecordMatchKey(rec) {
-    const so = String(rec.salesOrder || "").trim();
-    const li = String(rec.li || "").trim();
-    const po = String(rec.poNumber || "").trim();
-    const mat = String(rec.materialNumber || "").trim();
-    const prod = String(rec.productionOrder || "").trim();
-    if (!so && !po && !prod) return "";
-    return [so, li, po, mat || prod].join("|");
+  // Returns false for blank, 0, #N/A, Excel error strings, N/A, "-", null/none
+  function isValidDocNo(val) {
+    const s = String(val ?? "").trim();
+    if (!s) return false;
+    if (/^0+(?:\.0+)?$/.test(s)) return false;
+    if (/^#(n\/a|ref!|value!|name\?|div\/0!|null!|num!|error!)$/i.test(s)) return false;
+    const lower = s.toLowerCase();
+    if (lower === "n/a" || lower === "na" || lower === "none" || lower === "null" || lower === "undefined") {
+      return false;
+    }
+    if (/^-+$/.test(s)) return false;
+    return true;
   }
 
-  // Builds lookup map of existing create dates by matchKey
+  function isValidDateValue(val) {
+    return isValidDocNo(val);
+  }
+
+  // Returns normalized PO Number + PoItem key (used to lock create dates & deduplicate)
+  function getPoItemKey(rec) {
+    const po = String(rec.poNumber || "").trim().toLowerCase();
+    const item = String(rec.poItem || "").trim().toLowerCase();
+    if (!po && !item) return "";
+    return `${po}||${item}`;
+  }
+
+  // Builds lookup map of existing LOCKED create dates keyed by PO Number + PoItem.
+  // If multiple rows share the same PO+PoItem, keeps the earliest valid date for each field.
   function buildExistingDateIndex() {
     const map = new Map();
     state.records.forEach((rec) => {
-      const k = getRecordMatchKey(rec);
+      const k = getPoItemKey(rec);
       if (!k) return;
-      map.set(k, {
-        packingNo: String(rec.packingNo || "").trim(),
-        packplanNo: String(rec.packplanNo || "").trim(),
-        packingListCreateDate: String(rec.packingListCreateDate || "").trim(),
-        packplanCreateDate: String(rec.packplanCreateDate || "").trim(),
-      });
+      const cur = map.get(k) || {
+        packingListCreateDate: "",
+        packplanCreateDate: "",
+      };
+      const plDate = isValidDateValue(rec.packingListCreateDate) ? String(rec.packingListCreateDate).trim() : "";
+      const ppDate = isValidDateValue(rec.packplanCreateDate) ? String(rec.packplanCreateDate).trim() : "";
+
+      if (plDate && (!cur.packingListCreateDate || plDate < cur.packingListCreateDate)) {
+        cur.packingListCreateDate = plDate;
+      }
+      if (ppDate && (!cur.packplanCreateDate || ppDate < cur.packplanCreateDate)) {
+        cur.packplanCreateDate = ppDate;
+      }
+      map.set(k, cur);
     });
     return map;
   }
 
-  // Automatically stamps today's date when Packing No / Packplan NO is present
-  // and preserves original create date when re-importing the same number.
+  // Automatically stamps today's date ONLY on first upload of a valid Packing No / Packplan NO
+  // (never for blank, 0, #N/A, or Excel errors).
+  // Once a PO Number + PoItem already has a saved Create Date, subsequent uploads NEVER change it.
   function applyAutoCreateDates(rec, existingIndex = null, todayStr = todayDateStr()) {
     const packingNo = String(rec.packingNo || "").trim();
     const packplanNo = String(rec.packplanNo || "").trim();
-    const prev = existingIndex ? existingIndex.get(getRecordMatchKey(rec)) : null;
+    const prev = existingIndex ? existingIndex.get(getPoItemKey(rec)) : null;
 
-    if (packingNo) {
-      if (!String(rec.packingListCreateDate || "").trim()) {
-        if (prev && prev.packingNo === packingNo && prev.packingListCreateDate) {
-          rec.packingListCreateDate = prev.packingListCreateDate;
-        } else {
-          rec.packingListCreateDate = todayStr;
-        }
-      }
+    // Packing List Create Date: locked permanently once set for PO Number + PoItem
+    if (prev && isValidDateValue(prev.packingListCreateDate)) {
+      rec.packingListCreateDate = prev.packingListCreateDate;
+    } else if (!isValidDocNo(packingNo)) {
+      rec.packingListCreateDate = "";
+    } else if (!isValidDateValue(rec.packingListCreateDate)) {
+      rec.packingListCreateDate = todayStr;
     }
 
-    if (packplanNo) {
-      if (!String(rec.packplanCreateDate || "").trim()) {
-        if (prev && prev.packplanNo === packplanNo && prev.packplanCreateDate) {
-          rec.packplanCreateDate = prev.packplanCreateDate;
-        } else {
-          rec.packplanCreateDate = todayStr;
-        }
-      }
+    // Packplan Create Date: locked permanently once set for PO Number + PoItem
+    if (prev && isValidDateValue(prev.packplanCreateDate)) {
+      rec.packplanCreateDate = prev.packplanCreateDate;
+    } else if (!isValidDocNo(packplanNo)) {
+      rec.packplanCreateDate = "";
+    } else if (!isValidDateValue(rec.packplanCreateDate)) {
+      rec.packplanCreateDate = todayStr;
     }
+
     return rec;
   }
 
@@ -641,10 +682,21 @@
       // ignore corrupted prefs
     }
 
+    function sanitizeLoadedRecords(list) {
+      return list.map((raw) => {
+        const rec = makeEmptyRecord(raw);
+        if (!isValidDocNo(rec.packingNo)) rec.packingListCreateDate = "";
+        if (!isValidDocNo(rec.packplanNo)) rec.packplanCreateDate = "";
+        if (!isValidDateValue(rec.packingListCreateDate)) rec.packingListCreateDate = "";
+        if (!isValidDateValue(rec.packplanCreateDate)) rec.packplanCreateDate = "";
+        return rec;
+      });
+    }
+
     try {
       const idbRecords = await idbGet(STORAGE_KEY);
       if (Array.isArray(idbRecords)) {
-        state.records = idbRecords.map((r) => makeEmptyRecord(r));
+        state.records = sanitizeLoadedRecords(idbRecords);
         return;
       }
     } catch {
@@ -654,7 +706,7 @@
     try {
       const savedRecords = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
       if (Array.isArray(savedRecords)) {
-        state.records = savedRecords.map((r) => makeEmptyRecord(r));
+        state.records = sanitizeLoadedRecords(savedRecords);
       } else {
         state.records = SAMPLE_RECORDS.map((r) => ({ ...r }));
         saveRecords();
@@ -1302,12 +1354,22 @@
     COLUMNS.forEach((col) => {
       formFields[col.key] = document.getElementById(`f_${col.key}`);
       formFields[col.key].addEventListener("input", () => {
-        // Auto-fill create date immediately when typing Packing No / Packplan NO
-        if (col.key === "packingNo" && formFields.packingNo.value.trim() && !formFields.packingListCreateDate.value.trim()) {
-          formFields.packingListCreateDate.value = todayDateStr();
+        // Auto-fill create date only for valid Packing No / Packplan NO (not 0 / #N/A / blank)
+        if (col.key === "packingNo") {
+          const v = formFields.packingNo.value;
+          if (isValidDocNo(v) && !isValidDateValue(formFields.packingListCreateDate.value)) {
+            formFields.packingListCreateDate.value = todayDateStr();
+          } else if (!isValidDocNo(v)) {
+            formFields.packingListCreateDate.value = "";
+          }
         }
-        if (col.key === "packplanNo" && formFields.packplanNo.value.trim() && !formFields.packplanCreateDate.value.trim()) {
-          formFields.packplanCreateDate.value = todayDateStr();
+        if (col.key === "packplanNo") {
+          const v = formFields.packplanNo.value;
+          if (isValidDocNo(v) && !isValidDateValue(formFields.packplanCreateDate.value)) {
+            formFields.packplanCreateDate.value = todayDateStr();
+          } else if (!isValidDocNo(v)) {
+            formFields.packplanCreateDate.value = "";
+          }
         }
         updateModalAbnormalPreview();
       });
@@ -1582,7 +1644,14 @@
   function autoMapHeaders(headers) {
     const used = new Set();
     return headers.map((h) => {
-      const target = HEADER_ALIASES[normalizeHeader(h)] || "";
+      const norm = normalizeHeader(h);
+      let target = HEADER_ALIASES[norm] || "";
+      // Extra guard: "packing no" / "packing list..." must map to packingNo (never packplanNo)
+      if (!target && /^packing(?!plan)/.test(norm) && !norm.includes("date")) {
+        target = "packingNo";
+      } else if (!target && (norm.includes("packplan") || norm.includes("packingplan")) && !norm.includes("date")) {
+        target = "packplanNo";
+      }
       if (!target || used.has(target)) return "";
       used.add(target);
       return target;
@@ -1621,13 +1690,6 @@
         `
       )
       .join("");
-  }
-
-  function getPoItemKey(rec) {
-    const po = String(rec.poNumber || "").trim().toLowerCase();
-    const item = String(rec.poItem || "").trim().toLowerCase();
-    if (!po && !item) return "";
-    return `${po}||${item}`;
   }
 
   function getExactLineKey(rec) {
@@ -1709,19 +1771,25 @@
     let abnormalCount = 0;
     let packingCount = 0;
     let packplanCount = 0;
+    let lockedDateCount = 0;
 
     for (let i = 0; i < kept.length; i++) {
       const rec = kept[i];
       totalQty += Number(rec.qty) || 0;
-      if (String(rec.packingNo || "").trim()) packingCount++;
-      if (String(rec.packplanNo || "").trim()) packplanCount++;
+      if (isValidDocNo(rec.packingNo)) packingCount++;
+      if (isValidDocNo(rec.packplanNo)) packplanCount++;
       if (isAbnormal(rec)) abnormalCount++;
+      const prev = existingIndex.get(getPoItemKey(rec));
+      if (prev && (isValidDateValue(prev.packingListCreateDate) || isValidDateValue(prev.packplanCreateDate))) {
+        lockedDateCount++;
+      }
     }
 
     el.importSummaryBar.innerHTML = `
       <span>File rows: <strong>${formatNumber(rawRows.length)}</strong></span>
       <span>Will import: <strong style="color:var(--emerald);">${formatNumber(kept.length)}</strong></span>
       <span>Duplicates cut: <strong style="color:${skippedCount > 0 ? "var(--rose)" : "var(--text-muted)"};">${formatNumber(skippedCount)}</strong></span>
+      <span>Dates kept (locked): <strong style="color:var(--primary);">${formatNumber(lockedDateCount)}</strong></span>
       <span>Total Qty: <strong>${formatNumber(totalQty)}</strong></span>
       <span>Packing No: <strong>${formatNumber(packingCount)}</strong></span>
       <span>Packplan NO: <strong>${formatNumber(packplanCount)}</strong></span>
