@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body>
   <div class="app-shell">
@@ -149,7 +149,7 @@
                 <span data-i18n="columnsBtn">Columns</span>
               </button>
               <div class="columns-popover" id="columnsPopover" hidden>
-                <div class="popover-title" data-i18n="toggleColumns">Show / Hide Columns (39)</div>
+                <div class="popover-title" data-i18n="toggleColumns">Show / Hide Columns (42)</div>
                 <div class="popover-list" id="columnsList"></div>
                 <div class="popover-footer">
                   <button type="button" class="btn btn-ghost btn-xs" id="showCoreColsBtn" data-i18n="coreCols">Core only</button>
@@ -394,7 +394,7 @@
           <button type="button" class="btn btn-ghost btn-sm" id="downloadTemplateBtn">
             ↓ <span data-i18n="downloadTemplate">Download CSV Template</span>
           </button>
-          <span class="template-hint" data-i18n="autoDetectHint">Matches all 39 exact headers from LC Nov.1.xlsx automatically.</span>
+          <span class="template-hint" data-i18n="autoDetectHint">Matches all LC Nov.1.xlsx headers &amp; auto-fills Packing / Packplan Create Dates.</span>
         </div>
       </div>
       <div class="modal-footer">
@@ -407,7 +407,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="importer.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="importer.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

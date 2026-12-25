@@ -2,7 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "lc_report_records_v2";
-  const PREFS_KEY = "lc_report_prefs_v2";
+  const PREFS_KEY = "lc_report_prefs_v3";
 
   // ---------------------------------------------------------------------------
   // Translations (EN / Khmer / Both)
@@ -31,7 +31,7 @@
       both: "Search / Filter data · ស្វែងរក និងច្រោះទិន្នន័យ",
     },
     columnsBtn: { en: "Columns", km: "ជួរឈរ", both: "Columns" },
-    toggleColumns: { en: "Show / Hide Columns (39)", km: "បង្ហាញ / លាក់ជួរឈរ (39)", both: "Show / Hide Columns (39)" },
+    toggleColumns: { en: "Show / Hide Columns (42)", km: "បង្ហាញ / លាក់ជួរឈរ (42)", both: "Show / Hide Columns (42)" },
     coreCols: { en: "Core only", km: "ជួរសំខាន់ៗ", both: "Core only" },
     showAll: { en: "Show all", km: "បង្ហាញទាំងអស់", both: "Show all" },
     resetDemo: { en: "Reset Sample", km: "កំណត់គំរូឡើងវិញ", both: "Reset Sample" },
@@ -92,20 +92,23 @@
     },
     previewTitle: { en: "Preview (first 5 rows)", km: "មើលជាមុន (5 ជួរដំបូង)", both: "Preview (first 5 rows)" },
     autoDetectHint: {
-      en: "Matches all 39 exact headers from LC Nov.1.xlsx automatically.",
-      km: "ផ្គូផ្គងក្បាលជួរឈរទាំង 39 ពី LC Nov.1.xlsx ដោយស្វ័យប្រវត្តិ។",
-      both: "Matches all 39 exact headers from LC Nov.1.xlsx automatically.",
+      en: "Matches all LC Nov.1.xlsx headers & auto-fills Packing / Packplan Create Dates.",
+      km: "ផ្គូផ្គងក្បាលជួរឈរ LC Nov.1.xlsx និងបំពេញថ្ងៃបង្កើត Packing / Packplan ដោយស្វ័យប្រវត្តិ។",
+      both: "Matches all LC Nov.1.xlsx headers & auto-fills Packing / Packplan Create Dates.",
     },
     downloadTemplate: { en: "Download CSV Template", km: "ទាញយកគំរូ CSV", both: "Download CSV Template" },
     importNow: { en: "Import Data", km: "នាំចូលទិន្នន័យ", both: "Import Data" },
   };
 
   // ---------------------------------------------------------------------------
-  // Exact 39 Columns from LC Nov.1.xlsx (exact spelling & exact order)
+  // All 42 Columns (39 from LC Nov.1.xlsx + 3 inserted right after Packing No)
   // ---------------------------------------------------------------------------
   const COLUMNS = [
     { key: "mark", label: "Mark", type: "text", core: true, group: "Order Info" },
     { key: "packingNo", label: "Packing No", type: "mono", core: true, group: "Order Info" },
+    { key: "packplanNo", label: "Packplan NO", type: "mono", core: true, group: "Order Info" },
+    { key: "packingListCreateDate", label: "Packing List Create Date", type: "mono", core: true, group: "Order Info" },
+    { key: "packplanCreateDate", label: "Packplan Create Date", type: "mono", core: true, group: "Order Info" },
     { key: "deliveryDate", label: "DeliveryDate", type: "mono", core: true, group: "Order Info" },
     { key: "deliveryDateShipment", label: "DeliveryDate(Shipment)", type: "mono", core: false, group: "Order Info" },
     { key: "salesOrder", label: "Sales Order", type: "mono", core: true, requiredForNormal: true, group: "Order Info" },
@@ -164,6 +167,83 @@
   HEADER_ALIASES.soli = "li";
   HEADER_ALIASES.tsize = "size";
   HEADER_ALIASES.csize = "size";
+  // Packing / Packplan aliases
+  HEADER_ALIASES.packinglist = "packingNo";
+  HEADER_ALIASES.packinglistno = "packingNo";
+  HEADER_ALIASES.packinglistnumber = "packingNo";
+  HEADER_ALIASES.plno = "packingNo";
+  HEADER_ALIASES.packplan = "packplanNo";
+  HEADER_ALIASES.packplannumber = "packplanNo";
+  HEADER_ALIASES.packingplan = "packplanNo";
+  HEADER_ALIASES.packingplanno = "packplanNo";
+  HEADER_ALIASES.packingcreatedate = "packingListCreateDate";
+  HEADER_ALIASES.packinglistdate = "packingListCreateDate";
+  HEADER_ALIASES.plcreatedate = "packingListCreateDate";
+  HEADER_ALIASES.packplandate = "packplanCreateDate";
+  HEADER_ALIASES.ppcreatedate = "packplanCreateDate";
+  HEADER_ALIASES.packingplancreatedate = "packplanCreateDate";
+
+  function todayDateStr() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  // Unique row key for preserving original create dates on re-import
+  function getRecordMatchKey(rec) {
+    const so = String(rec.salesOrder || "").trim();
+    const li = String(rec.li || "").trim();
+    const po = String(rec.poNumber || "").trim();
+    const mat = String(rec.materialNumber || "").trim();
+    const prod = String(rec.productionOrder || "").trim();
+    if (!so && !po && !prod) return "";
+    return [so, li, po, mat || prod].join("|");
+  }
+
+  // Builds lookup map of existing create dates by matchKey
+  function buildExistingDateIndex() {
+    const map = new Map();
+    state.records.forEach((rec) => {
+      const k = getRecordMatchKey(rec);
+      if (!k) return;
+      map.set(k, {
+        packingNo: String(rec.packingNo || "").trim(),
+        packplanNo: String(rec.packplanNo || "").trim(),
+        packingListCreateDate: String(rec.packingListCreateDate || "").trim(),
+        packplanCreateDate: String(rec.packplanCreateDate || "").trim(),
+      });
+    });
+    return map;
+  }
+
+  // Automatically stamps today's date when Packing No / Packplan NO is present
+  // and preserves original create date when re-importing the same number.
+  function applyAutoCreateDates(rec, existingIndex = null, todayStr = todayDateStr()) {
+    const packingNo = String(rec.packingNo || "").trim();
+    const packplanNo = String(rec.packplanNo || "").trim();
+    const prev = existingIndex ? existingIndex.get(getRecordMatchKey(rec)) : null;
+
+    if (packingNo) {
+      if (!String(rec.packingListCreateDate || "").trim()) {
+        if (prev && prev.packingNo === packingNo && prev.packingListCreateDate) {
+          rec.packingListCreateDate = prev.packingListCreateDate;
+        } else {
+          rec.packingListCreateDate = todayStr;
+        }
+      }
+    }
+
+    if (packplanNo) {
+      if (!String(rec.packplanCreateDate || "").trim()) {
+        if (prev && prev.packplanNo === packplanNo && prev.packplanCreateDate) {
+          rec.packplanCreateDate = prev.packplanCreateDate;
+        } else {
+          rec.packplanCreateDate = todayStr;
+        }
+      }
+    }
+    return rec;
+  }
 
   // ---------------------------------------------------------------------------
   // Realistic Sample Rows matching LC Nov.1.xlsx structure
@@ -537,7 +617,7 @@
     try {
       const idbRecords = await idbGet(STORAGE_KEY);
       if (Array.isArray(idbRecords)) {
-        state.records = idbRecords;
+        state.records = idbRecords.map((r) => makeEmptyRecord(r));
         return;
       }
     } catch {
@@ -547,7 +627,7 @@
     try {
       const savedRecords = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
       if (Array.isArray(savedRecords)) {
-        state.records = savedRecords;
+        state.records = savedRecords.map((r) => makeEmptyRecord(r));
       } else {
         state.records = SAMPLE_RECORDS.map((r) => ({ ...r }));
         saveRecords();
@@ -1045,7 +1125,16 @@
     formFields = {};
     COLUMNS.forEach((col) => {
       formFields[col.key] = document.getElementById(`f_${col.key}`);
-      formFields[col.key].addEventListener("input", updateModalAbnormalPreview);
+      formFields[col.key].addEventListener("input", () => {
+        // Auto-fill create date immediately when typing Packing No / Packplan NO
+        if (col.key === "packingNo" && formFields.packingNo.value.trim() && !formFields.packingListCreateDate.value.trim()) {
+          formFields.packingListCreateDate.value = todayDateStr();
+        }
+        if (col.key === "packplanNo" && formFields.packplanNo.value.trim() && !formFields.packplanCreateDate.value.trim()) {
+          formFields.packplanCreateDate.value = todayDateStr();
+        }
+        updateModalAbnormalPreview();
+      });
     });
   }
 
@@ -1319,7 +1408,7 @@
     });
   }
 
-  function buildMappedRecord(cols, mapping) {
+  function buildMappedRecord(cols, mapping, existingIndex = null, todayStr = todayDateStr()) {
     const rec = makeEmptyRecord();
     mapping.forEach((targetKey, i) => {
       if (!targetKey) return;
@@ -1330,7 +1419,7 @@
         rec[targetKey] = val;
       }
     });
-    return rec;
+    return applyAutoCreateDates(rec, existingIndex, todayStr);
   }
 
   function renderMappingGrid() {
@@ -1360,16 +1449,22 @@
 
     let totalQty = 0;
     let abnormalCount = 0;
+    let packingCount = 0;
+    let packplanCount = 0;
     const qtyIdx = mapping.indexOf("qty");
     const soIdx = mapping.indexOf("salesOrder");
     const poIdx = mapping.indexOf("poNumber");
     const jobIdx = mapping.indexOf("jobNo");
     const styleIdx = mapping.indexOf("style");
+    const plIdx = mapping.indexOf("packingNo");
+    const ppIdx = mapping.indexOf("packplanNo");
 
     for (let i = 0; i < rawRows.length; i++) {
       const r = rawRows[i];
       const q = qtyIdx >= 0 ? Number(String(r[qtyIdx] ?? "").replace(/,/g, "")) || 0 : 0;
       totalQty += q;
+      if (plIdx >= 0 && String(r[plIdx] || "").trim()) packingCount++;
+      if (ppIdx >= 0 && String(r[ppIdx] || "").trim()) packplanCount++;
       const missingKey =
         (soIdx < 0 || !String(r[soIdx] || "").trim()) ||
         (poIdx < 0 || !String(r[poIdx] || "").trim()) ||
@@ -1381,13 +1476,22 @@
 
     el.importSummaryBar.innerHTML = `
       <span>Rows: <strong>${formatNumber(rawRows.length)}</strong></span>
-      <span>Matched columns: <strong>${mappedKeys.length}</strong> / ${state.importSession.headers.length}</span>
+      <span>Matched: <strong>${mappedKeys.length}</strong> / ${state.importSession.headers.length}</span>
       <span>Total Qty: <strong>${formatNumber(totalQty)}</strong></span>
-      <span>Abnormal rows: <strong style="color:var(--amber);">${formatNumber(abnormalCount)}</strong></span>
+      <span>Packing No: <strong style="color:var(--emerald);">${formatNumber(packingCount)}</strong></span>
+      <span>Packplan NO: <strong style="color:var(--primary);">${formatNumber(packplanCount)}</strong></span>
+      <span>Abnormal: <strong style="color:var(--amber);">${formatNumber(abnormalCount)}</strong></span>
     `;
 
-    const sample = rawRows.slice(0, 5).map((r) => buildMappedRecord(r, mapping));
-    const displayCols = previewCols.length > 0 ? previewCols.slice(0, 14) : COLUMNS.slice(0, 10);
+    const existingIndex = buildExistingDateIndex();
+    const todayStr = todayDateStr();
+    const sample = rawRows.slice(0, 5).map((r) => buildMappedRecord(r, mapping, existingIndex, todayStr));
+    // Include Packing List / Packplan Create Date columns in preview when auto-filled
+    const previewKeys = new Set(mappedKeys);
+    if (packingCount > 0) previewKeys.add("packingListCreateDate");
+    if (packplanCount > 0) previewKeys.add("packplanCreateDate");
+    const finalPreviewCols = COLUMNS.filter((c) => previewKeys.has(c.key));
+    const displayCols = finalPreviewCols.length > 0 ? finalPreviewCols.slice(0, 14) : COLUMNS.slice(0, 10);
     el.importPreviewTable.innerHTML = `
       <thead>
         <tr>${displayCols.map((c) => `<th>${escapeHtml(c.label)}</th>`).join("")}</tr>
@@ -1634,7 +1738,7 @@
     el.openAddBtn.addEventListener("click", openAddModal);
     el.recordForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      const payload = readRecordForm();
+      const payload = applyAutoCreateDates(readRecordForm());
       if (state.editingId) {
         const idx = state.records.findIndex((r) => r.id === state.editingId);
         if (idx >= 0) {
@@ -1684,8 +1788,13 @@
     el.confirmImportBtn.addEventListener("click", () => {
       const { rawRows, mapping, fileName } = state.importSession;
       if (!rawRows || rawRows.length === 0) return;
-      const imported = rawRows.map((cols) => buildMappedRecord(cols, mapping));
+      const existingIndex = buildExistingDateIndex();
+      const todayStr = todayDateStr();
+      const imported = rawRows.map((cols) => buildMappedRecord(cols, mapping, existingIndex, todayStr));
       const mode = el.importModeSelect.value;
+
+      const plDated = imported.filter((r) => r.packingListCreateDate).length;
+      const ppDated = imported.filter((r) => r.packplanCreateDate).length;
 
       if (mode === "replace") {
         state.records = imported;
@@ -1698,7 +1807,11 @@
       refreshSeasonOptions();
       closeModal(el.importModal);
       clearAllFilters();
-      showToast(`Imported ${formatNumber(imported.length)} rows from ${fileName}.`, "success");
+      const dateNote =
+        plDated || ppDated
+          ? ` (Create dates: Packing ${formatNumber(plDated)}, Packplan ${formatNumber(ppDated)})`
+          : "";
+      showToast(`Imported ${formatNumber(imported.length)} rows from ${fileName}${dateNote}.`, "success");
     });
 
     document.querySelectorAll("[data-close]").forEach((btn) => {
