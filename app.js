@@ -2,7 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "lc_report_records_v2";
-  const PREFS_KEY = "lc_report_prefs_v3";
+  const PREFS_KEY = "lc_report_prefs_v4";
 
   // ---------------------------------------------------------------------------
   // Translations (EN / Khmer / Both)
@@ -31,10 +31,21 @@
       both: "Search / Filter data · ស្វែងរក និងច្រោះទិន្នន័យ",
     },
     columnsBtn: { en: "Columns", km: "ជួរឈរ", both: "Columns" },
-    toggleColumns: { en: "Show / Hide Columns (42)", km: "បង្ហាញ / លាក់ជួរឈរ (42)", both: "Show / Hide Columns (42)" },
+    toggleColumns: { en: "Show / Hide Columns (41)", km: "បង្ហាញ / លាក់ជួរឈរ (41)", both: "Show / Hide Columns (41)" },
     coreCols: { en: "Core only", km: "ជួរសំខាន់ៗ", both: "Core only" },
     showAll: { en: "Show all", km: "បង្ហាញទាំងអស់", both: "Show all" },
     resetDemo: { en: "Reset Sample", km: "កំណត់គំរូឡើងវិញ", both: "Reset Sample" },
+    lblPo: { en: "PO Number", km: "PO Number", both: "PO Number" },
+    lblStyle: { en: "Style", km: "Style", both: "Style" },
+    lblSeason: { en: "Season", km: "Season", both: "Season" },
+    lblPackingDate: { en: "Packing List Create Date", km: "ថ្ងៃបង្កើត Packing List", both: "Packing List Create Date" },
+    lblPackplanDate: { en: "Packplan Create Date", km: "ថ្ងៃបង្កើត Packplan", both: "Packplan Create Date" },
+    lblAbnormal: { en: "Abnormal Data", km: "ទិន្នន័យខុសប្រក្រតី", both: "Abnormal Data" },
+    groupByPoItem: {
+      en: "Group PO Number + PoItem (Sum Qty)",
+      km: "បូកសរុប PO Number + PoItem (1 បន្ទាត់)",
+      both: "Group PO Number + PoItem (Sum Qty)",
+    },
     phPo: { en: "PO Number", km: "លេខ PO", both: "PO Number" },
     phStyle: { en: "Style", km: "Style / ម៉ូដ", both: "Style" },
     optAllSeasons: { en: "-- All Seasons --", km: "-- Season ទាំងអស់ --", both: "-- All Seasons --" },
@@ -114,7 +125,6 @@
     { key: "salesOrder", label: "Sales Order", type: "mono", core: true, requiredForNormal: true, group: "Order Info" },
     { key: "li", label: "Li", type: "mono", core: true, group: "Order Info" },
     { key: "poNumber", label: "PO Number", type: "mono", core: true, requiredForNormal: true, group: "Order Info" },
-    { key: "dateCompleted", label: "Date Completed", type: "mono", core: true, group: "Order Info" },
     { key: "combi", label: "Combi", type: "text", core: true, group: "Order Info" },
     { key: "poItem", label: "PoItem", type: "text", core: true, group: "Order Info" },
     { key: "qty", label: "Qty", type: "number", sum: true, core: true, group: "Order Info" },
@@ -264,7 +274,6 @@
       salesOrder: "1000586644",
       li: "20",
       poNumber: "4502545406",
-      dateCompleted: "2026-11-30",
       combi: "KV1464",
       poItem: "1",
       qty: 29,
@@ -292,7 +301,6 @@
       salesOrder: "1000586644",
       li: "50",
       poNumber: "4502545406",
-      dateCompleted: "2026-11-30",
       combi: "KV1464",
       poItem: "1",
       qty: 128,
@@ -320,7 +328,6 @@
       salesOrder: "1000586644",
       li: "10",
       poNumber: "4502545406",
-      dateCompleted: "2026-11-30",
       combi: "KV1464",
       poItem: "1",
       qty: 9,
@@ -348,7 +355,6 @@
       salesOrder: "1000586644",
       li: "30",
       poNumber: "4502545406",
-      dateCompleted: "2026-11-30",
       combi: "KV1464",
       poItem: "1",
       qty: 68,
@@ -376,14 +382,15 @@
   // ---------------------------------------------------------------------------
   const state = {
     records: [],
+    matchedRawCount: 0,
     filtered: [],
     selectedIds: new Set(),
     topFilters: {
       po: "",
       style: "",
       season: "ALL",
-      dateFrom: "",
-      dateTo: "",
+      packingDate: "",
+      packplanDate: "",
       abnormal: "ALL",
     },
     colFilters: {},
@@ -404,6 +411,7 @@
       theme: "light",
       lang: "both",
       highlightAbnormal: true,
+      groupByPoItem: true,
       visibleCols: Object.fromEntries(COLUMNS.map((c) => [c.key, true])),
     },
   };
@@ -436,8 +444,8 @@
     filterPo: document.getElementById("filterPo"),
     filterStyle: document.getElementById("filterStyle"),
     filterSeason: document.getElementById("filterSeason"),
-    filterDateFrom: document.getElementById("filterDateFrom"),
-    filterDateTo: document.getElementById("filterDateTo"),
+    filterPackingDate: document.getElementById("filterPackingDate"),
+    filterPackplanDate: document.getElementById("filterPackplanDate"),
     filterAbnormal: document.getElementById("filterAbnormal"),
     clearFiltersBtn: document.getElementById("clearFiltersBtn"),
     emptyClearBtn: document.getElementById("emptyClearBtn"),
@@ -446,6 +454,7 @@
     printBtn: document.getElementById("printBtn"),
     deleteSelectedBtn: document.getElementById("deleteSelectedBtn"),
     deleteSelectedLabel: document.getElementById("deleteSelectedLabel"),
+    groupByPoItemToggle: document.getElementById("groupByPoItemToggle"),
     highlightAbnormalToggle: document.getElementById("highlightAbnormalToggle"),
     statusText: document.getElementById("statusText"),
     activeChips: document.getElementById("activeChips"),
@@ -705,10 +714,66 @@
       po: el.filterPo.value.trim(),
       style: el.filterStyle.value.trim(),
       season: el.filterSeason.value,
-      dateFrom: el.filterDateFrom.value,
-      dateTo: el.filterDateTo.value,
+      packingDate: el.filterPackingDate.value,
+      packplanDate: el.filterPackplanDate.value,
       abnormal: el.filterAbnormal.value,
     };
+  }
+
+  function joinUniqueValues(vals) {
+    const uniq = [...new Set(vals.map((v) => String(v ?? "").trim()).filter(Boolean))];
+    if (uniq.length === 0) return { text: "", full: "" };
+    if (uniq.length === 1) return { text: uniq[0], full: uniq[0] };
+    const full = uniq.join(", ");
+    const text = uniq.length > 3 ? `${uniq.slice(0, 3).join(", ")} (+${uniq.length - 3})` : full;
+    return { text, full };
+  }
+
+  // Group records by PO Number + PoItem and sum Qty into one row
+  function groupRecordsByPoItem(rows) {
+    const groups = new Map();
+    const unkeyed = [];
+
+    rows.forEach((row) => {
+      const po = String(row.poNumber || "").trim();
+      const item = String(row.poItem || "").trim();
+      if (!po && !item) {
+        unkeyed.push({ ...row, _sourceIds: [row.id], _groupCount: 1, _fullTitles: {} });
+        return;
+      }
+      const key = `${po.toLowerCase()}||${item.toLowerCase()}`;
+      if (!groups.has(key)) {
+        groups.set(key, []);
+      }
+      groups.get(key).push(row);
+    });
+
+    const merged = [];
+    groups.forEach((items, key) => {
+      if (items.length === 1) {
+        const only = items[0];
+        merged.push({ ...only, _sourceIds: [only.id], _groupCount: 1, _fullTitles: {} });
+        return;
+      }
+      const combined = {
+        id: `grp_${key}`,
+        _sourceIds: items.map((r) => r.id),
+        _groupCount: items.length,
+        _fullTitles: {},
+      };
+      COLUMNS.forEach((col) => {
+        if (col.key === "qty") {
+          combined.qty = items.reduce((sum, r) => sum + (Number(r.qty) || 0), 0);
+        } else {
+          const { text, full } = joinUniqueValues(items.map((r) => r[col.key]));
+          combined[col.key] = text;
+          if (full && full !== text) combined._fullTitles[col.key] = full;
+        }
+      });
+      merged.push(combined);
+    });
+
+    return [...merged, ...unkeyed];
   }
 
   function computeFiltered() {
@@ -716,30 +781,48 @@
     const poNeedle = tf.po.toLowerCase();
     const styleNeedle = tf.style.toLowerCase();
 
-    let rows = state.records.filter((row) => {
+    // 1. Apply top filters to raw rows first (accurate daily create-date sums)
+    const rawMatched = state.records.filter((row) => {
       if (poNeedle && !String(row.poNumber || "").toLowerCase().includes(poNeedle)) return false;
       if (styleNeedle && !String(row.style || "").toLowerCase().includes(styleNeedle)) return false;
       if (tf.season !== "ALL" && String(row.season || "").trim() !== tf.season) return false;
 
-      if (tf.dateFrom || tf.dateTo) {
-        const rowDate = String(row.deliveryDate || row.dateCompleted || "").slice(0, 10);
-        if (tf.dateFrom && rowDate < tf.dateFrom) return false;
-        if (tf.dateTo && rowDate > tf.dateTo) return false;
+      if (tf.packingDate) {
+        const pDate = String(row.packingListCreateDate || "").slice(0, 10);
+        if (pDate !== tf.packingDate) return false;
+      }
+      if (tf.packplanDate) {
+        const ppDate = String(row.packplanCreateDate || "").slice(0, 10);
+        if (ppDate !== tf.packplanDate) return false;
       }
 
       const abn = isAbnormal(row);
       if (tf.abnormal === "ABNORMAL" && !abn) return false;
       if (tf.abnormal === "NORMAL" && abn) return false;
 
-      for (const [colKey, val] of Object.entries(state.colFilters)) {
-        const needle = String(val || "").trim().toLowerCase();
-        if (!needle) continue;
-        if (!String(row[colKey] ?? "").toLowerCase().includes(needle)) return false;
-      }
-
       return true;
     });
 
+    state.matchedRawCount = rawMatched.length;
+
+    // 2. Optionally group by PO Number + PoItem & sum Qty into ONE row
+    let rows = state.prefs.groupByPoItem
+      ? groupRecordsByPoItem(rawMatched)
+      : rawMatched.map((r) => ({ ...r, _sourceIds: [r.id], _groupCount: 1, _fullTitles: {} }));
+
+    // 3. Apply inline column filters
+    const activeColFilters = Object.entries(state.colFilters).filter(([, v]) => String(v || "").trim() !== "");
+    if (activeColFilters.length > 0) {
+      rows = rows.filter((row) =>
+        activeColFilters.every(([colKey, val]) => {
+          const needle = String(val).trim().toLowerCase();
+          const fullVal = row._fullTitles && row._fullTitles[colKey] ? row._fullTitles[colKey] : row[colKey];
+          return String(fullVal ?? "").toLowerCase().includes(needle);
+        })
+      );
+    }
+
+    // 4. Sort
     if (state.sortKey) {
       const key = state.sortKey;
       const dir = state.sortDir === "asc" ? 1 : -1;
@@ -874,8 +957,11 @@
     if (selectAll) {
       selectAll.addEventListener("change", () => {
         const pageRows = getPageRows();
-        if (selectAll.checked) pageRows.forEach((r) => state.selectedIds.add(r.id));
-        else pageRows.forEach((r) => state.selectedIds.delete(r.id));
+        pageRows.forEach((r) => {
+          const ids = r._sourceIds || [r.id];
+          if (selectAll.checked) ids.forEach((id) => state.selectedIds.add(id));
+          else ids.forEach((id) => state.selectedIds.delete(id));
+        });
         renderTableBody();
         renderSelectionControls();
       });
@@ -897,11 +983,15 @@
         const reasons = getAbnormalReasons(row);
         const abn = reasons.length > 0;
         const rowClass = abn && state.prefs.highlightAbnormal ? "row-abnormal" : "";
-        const checked = state.selectedIds.has(row.id) ? "checked" : "";
+        const sourceIds = row._sourceIds || [row.id];
+        const groupCount = row._groupCount || 1;
+        const isGroupedRow = groupCount > 1;
+        const checked = sourceIds.length > 0 && sourceIds.every((id) => state.selectedIds.has(id)) ? "checked" : "";
 
         const cells = visibleCols
           .map((col) => {
             const raw = row[col.key];
+            const fullTitle = row._fullTitles && row._fullTitles[col.key] ? ` title="${escapeHtml(row._fullTitles[col.key])}"` : "";
             if (col.type === "number") {
               const num = Number(raw) || 0;
               const warn = col.key === "qty" && num <= 0 ? " missing-cell" : "";
@@ -909,41 +999,58 @@
             }
             const str = String(raw ?? "").trim();
             if (col.type === "badge-soft" && str) {
-              return `<td><span class="kpi-mini-pill pill-blue" style="cursor:default;">${escapeHtml(str)}</span></td>`;
+              return `<td${fullTitle}><span class="kpi-mini-pill pill-blue" style="cursor:default;">${escapeHtml(str)}</span></td>`;
             }
             const cls = col.type === "mono" ? "mono-col" : "";
             if (!str && col.requiredForNormal) {
               return `<td class="${cls} missing-cell" title="Missing required field">—</td>`;
             }
-            return `<td class="${cls}">${escapeHtml(str)}</td>`;
+            return `<td class="${cls}"${fullTitle}>${escapeHtml(str)}</td>`;
           })
           .join("");
+
+        const actionBtns = isGroupedRow
+          ? `
+              <span class="group-count-badge" title="${groupCount} rows summed">${groupCount}</span>
+              <button type="button" class="icon-action" data-action="expand-group" data-po="${escapeHtml(row.poNumber)}" data-item="${escapeHtml(row.poItem)}" title="View / edit ${groupCount} rows in this group">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+              <button type="button" class="icon-action delete" data-action="delete-group" data-ids="${escapeHtml(sourceIds.join(","))}" data-label="${escapeHtml(`PO ${row.poNumber} / Item ${row.poItem} (${groupCount} rows)`)}" title="Delete all ${groupCount} rows in this group">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+              </button>
+            `
+          : `
+              <button type="button" class="icon-action" data-action="edit" data-id="${escapeHtml(sourceIds[0])}" title="Edit row">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+              </button>
+              <button type="button" class="icon-action" data-action="duplicate" data-id="${escapeHtml(sourceIds[0])}" title="Duplicate row">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              </button>
+              <button type="button" class="icon-action delete" data-action="delete" data-id="${escapeHtml(sourceIds[0])}" title="Delete row">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+              </button>
+            `;
 
         return `
           <tr class="${rowClass}" data-id="${escapeHtml(row.id)}" ${abn ? `title="Abnormal: ${escapeHtml(reasons.join(", "))}"` : ""}>
             <td class="sticky-col-check">
-              <input type="checkbox" class="row-checkbox" data-id="${escapeHtml(row.id)}" ${checked} />
+              <input type="checkbox" class="row-checkbox" data-ids="${escapeHtml(sourceIds.join(","))}" ${checked} />
             </td>
             ${cells}
             <td class="sticky-col-actions" style="text-align:center;">
-              <div class="row-actions">
-                <button type="button" class="icon-action" data-action="edit" data-id="${escapeHtml(row.id)}" title="Edit row">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" stroke-linecap="round" stroke-linejoin="round"></path>
-                  </svg>
-                </button>
-                <button type="button" class="icon-action" data-action="duplicate" data-id="${escapeHtml(row.id)}" title="Duplicate row">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                  </svg>
-                </button>
-                <button type="button" class="icon-action delete" data-action="delete" data-id="${escapeHtml(row.id)}" title="Delete row">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke-linecap="round" stroke-linejoin="round"></path>
-                  </svg>
-                </button>
-              </div>
+              <div class="row-actions">${actionBtns}</div>
             </td>
           </tr>
         `;
@@ -952,7 +1059,9 @@
 
     const selectAll = document.getElementById("selectAllCheckbox");
     if (selectAll) {
-      selectAll.checked = pageRows.length > 0 && pageRows.every((r) => state.selectedIds.has(r.id));
+      selectAll.checked =
+        pageRows.length > 0 &&
+        pageRows.every((r) => (r._sourceIds || [r.id]).every((id) => state.selectedIds.has(id)));
     }
   }
 
@@ -1000,17 +1109,19 @@
     const abnormalAllCount = state.records.filter(isAbnormal).length;
 
     el.kpiRowsValue.textContent = formatNumber(matched);
-    el.kpiRowsMeta.textContent = `of ${formatNumber(totalAll)} total records`;
+    el.kpiRowsMeta.textContent = state.prefs.groupByPoItem
+      ? `grouped from ${formatNumber(state.matchedRawCount)} rows (of ${formatNumber(totalAll)} total)`
+      : `of ${formatNumber(totalAll)} total records`;
     el.kpiQtyValue.textContent = formatNumber(totalQty);
-    el.kpiQtyMeta.textContent = `Avg: ${formatNumber(avgQty)} / row`;
+    el.kpiQtyMeta.textContent = `Avg: ${formatNumber(avgQty)} / line`;
     el.kpiPoCount.textContent = formatNumber(poSet.size);
     el.kpiStyleCount.textContent = formatNumber(styleSet.size);
     el.kpiSoMeta.textContent = `Sales Orders: ${formatNumber(soSet.size)}`;
     el.kpiAbnormalValue.textContent = formatNumber(abnormalAllCount);
 
-    el.statusText.textContent =
-      `Found ${formatNumber(totalAll)} rows in total (showing ${formatNumber(matched)} of ${formatNumber(totalAll)} matching rows)` +
-      ` · Data as of ${formatTime(state.dataAsOf)}`;
+    el.statusText.textContent = state.prefs.groupByPoItem
+      ? `Found ${formatNumber(totalAll)} raw rows · Showing ${formatNumber(matched)} grouped line(s) (PO Number + PoItem) · Data as of ${formatTime(state.dataAsOf)}`
+      : `Found ${formatNumber(totalAll)} rows in total (showing ${formatNumber(matched)} of ${formatNumber(totalAll)} matching rows) · Data as of ${formatTime(state.dataAsOf)}`;
   }
 
   function renderActiveChips() {
@@ -1019,8 +1130,8 @@
     if (tf.po) chips.push({ label: `PO Number: ${tf.po}`, clear: () => { el.filterPo.value = ""; } });
     if (tf.style) chips.push({ label: `Style: ${tf.style}`, clear: () => { el.filterStyle.value = ""; } });
     if (tf.season !== "ALL") chips.push({ label: `Season: ${tf.season}`, clear: () => { el.filterSeason.value = "ALL"; } });
-    if (tf.dateFrom) chips.push({ label: `From: ${tf.dateFrom}`, clear: () => { el.filterDateFrom.value = ""; } });
-    if (tf.dateTo) chips.push({ label: `To: ${tf.dateTo}`, clear: () => { el.filterDateTo.value = ""; } });
+    if (tf.packingDate) chips.push({ label: `Packing List Create Date: ${tf.packingDate}`, clear: () => { el.filterPackingDate.value = ""; } });
+    if (tf.packplanDate) chips.push({ label: `Packplan Create Date: ${tf.packplanDate}`, clear: () => { el.filterPackplanDate.value = ""; } });
     if (tf.abnormal !== "ALL") {
       chips.push({
         label: tf.abnormal === "ABNORMAL" ? "Abnormal only" : "Normal only",
@@ -1087,8 +1198,8 @@
     el.filterPo.value = "";
     el.filterStyle.value = "";
     el.filterSeason.value = "ALL";
-    el.filterDateFrom.value = "";
-    el.filterDateTo.value = "";
+    el.filterPackingDate.value = "";
+    el.filterPackplanDate.value = "";
     el.filterAbnormal.value = "ALL";
     state.colFilters = {};
     el.tableHead.querySelectorAll(".col-filter-input").forEach((inp) => {
@@ -1177,7 +1288,6 @@
         mark: "0",
         poItem: "1",
         uom: "PC",
-        dateCompleted: formatDateTime(new Date()).slice(0, 10),
       })
     );
     openModal(el.recordModal);
@@ -1249,7 +1359,8 @@
               const num = Number(row[col.key]) || 0;
               return `<Cell ss:StyleID="${abn ? "AbnNum" : "Num"}"><Data ss:Type="Number">${num}</Data></Cell>`;
             }
-            return `<Cell ss:StyleID="${abn ? "AbnCell" : "Cell"}"><Data ss:Type="String">${escapeXml(row[col.key] ?? "")}</Data></Cell>`;
+            const expVal = row._fullTitles && row._fullTitles[col.key] ? row._fullTitles[col.key] : (row[col.key] ?? "");
+            return `<Cell ss:StyleID="${abn ? "AbnCell" : "Cell"}"><Data ss:Type="String">${escapeXml(expVal)}</Data></Cell>`;
           })
           .join("");
         return `<Row>${cellsXml}</Row>`;
@@ -1349,7 +1460,12 @@
       return;
     }
     const header = COLUMNS.map((c) => csvCell(c.label)).join(",");
-    const lines = rows.map((row) => COLUMNS.map((c) => csvCell(row[c.key] ?? "")).join(","));
+    const lines = rows.map((row) =>
+      COLUMNS.map((c) => {
+        const expVal = row._fullTitles && row._fullTitles[c.key] ? row._fullTitles[c.key] : (row[c.key] ?? "");
+        return csvCell(expVal);
+      }).join(",")
+    );
     const content = "\uFEFF" + [header, ...lines].join("\r\n");
     const stamp = formatDateTime(new Date()).replace(/[: ]/g, "-");
     downloadBlob(content, `LC_Report_${stamp}.csv`, "text/csv;charset=utf-8");
@@ -1609,7 +1725,7 @@
         updateView();
       });
     });
-    [el.filterSeason, el.filterDateFrom, el.filterDateTo, el.filterAbnormal].forEach((sel) => {
+    [el.filterSeason, el.filterPackingDate, el.filterPackplanDate, el.filterAbnormal].forEach((sel) => {
       sel.addEventListener("change", () => {
         syncTopFiltersFromInputs();
         state.page = 1;
@@ -1619,6 +1735,14 @@
 
     el.clearFiltersBtn.addEventListener("click", clearAllFilters);
     el.emptyClearBtn.addEventListener("click", clearAllFilters);
+
+    el.groupByPoItemToggle.checked = state.prefs.groupByPoItem !== false;
+    el.groupByPoItemToggle.addEventListener("change", () => {
+      state.prefs.groupByPoItem = el.groupByPoItemToggle.checked;
+      savePrefs();
+      state.page = 1;
+      updateView();
+    });
 
     el.highlightAbnormalToggle.checked = state.prefs.highlightAbnormal;
     el.highlightAbnormalToggle.addEventListener("change", () => {
@@ -1696,14 +1820,20 @@
 
     el.tableBody.addEventListener("change", (e) => {
       if (e.target.classList.contains("row-checkbox")) {
-        const id = e.target.dataset.id;
-        if (e.target.checked) state.selectedIds.add(id);
-        else state.selectedIds.delete(id);
+        const ids = String(e.target.dataset.ids || "")
+          .split(",")
+          .filter(Boolean);
+        ids.forEach((id) => {
+          if (e.target.checked) state.selectedIds.add(id);
+          else state.selectedIds.delete(id);
+        });
         renderSelectionControls();
         const pageRows = getPageRows();
         const selectAll = document.getElementById("selectAllCheckbox");
         if (selectAll) {
-          selectAll.checked = pageRows.length > 0 && pageRows.every((r) => state.selectedIds.has(r.id));
+          selectAll.checked =
+            pageRows.length > 0 &&
+            pageRows.every((r) => (r._sourceIds || [r.id]).every((id) => state.selectedIds.has(id)));
         }
       }
     });
@@ -1714,6 +1844,33 @@
       if (action === "edit") openEditModal(id);
       else if (action === "duplicate") duplicateRecord(id);
       else if (action === "delete") deleteRecord(id);
+      else if (action === "expand-group") {
+        // Switch to detail view filtered to this exact PO Number + PoItem
+        state.prefs.groupByPoItem = false;
+        el.groupByPoItemToggle.checked = false;
+        savePrefs();
+        el.filterPo.value = btn.dataset.po || "";
+        state.colFilters.poItem = btn.dataset.item || "";
+        const itemInp = el.tableHead.querySelector('[data-col-filter="poItem"]');
+        if (itemInp) itemInp.value = state.colFilters.poItem;
+        syncTopFiltersFromInputs();
+        state.page = 1;
+        updateView();
+        showToast(`Expanded PO ${btn.dataset.po} / PoItem ${btn.dataset.item}.`, "info");
+      } else if (action === "delete-group") {
+        const ids = String(btn.dataset.ids || "")
+          .split(",")
+          .filter(Boolean);
+        if (ids.length === 0) return;
+        if (!confirm(`Delete ${btn.dataset.label}?`)) return;
+        const idSet = new Set(ids);
+        state.records = state.records.filter((r) => !idSet.has(r.id));
+        ids.forEach((gid) => state.selectedIds.delete(gid));
+        saveRecords();
+        refreshSeasonOptions();
+        updateView();
+        showToast(`Deleted ${ids.length} row(s).`, "warning");
+      }
     });
 
     el.pageSizeSelect.addEventListener("change", () => {

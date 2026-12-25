@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <div class="app-shell">
@@ -149,7 +149,7 @@
                 <span data-i18n="columnsBtn">Columns</span>
               </button>
               <div class="columns-popover" id="columnsPopover" hidden>
-                <div class="popover-title" data-i18n="toggleColumns">Show / Hide Columns (42)</div>
+                <div class="popover-title" data-i18n="toggleColumns">Show / Hide Columns (41)</div>
                 <div class="popover-list" id="columnsList"></div>
                 <div class="popover-footer">
                   <button type="button" class="btn btn-ghost btn-xs" id="showCoreColsBtn" data-i18n="coreCols">Core only</button>
@@ -170,7 +170,7 @@
 
         <form class="filter-grid" id="topFilterForm" autocomplete="off">
           <div class="field">
-            <label for="filterPo" class="sr-only">PO Number</label>
+            <label for="filterPo" class="field-label" data-i18n="lblPo">PO Number</label>
             <div class="input-with-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="11" cy="11" r="8"></circle>
@@ -181,29 +181,29 @@
           </div>
 
           <div class="field">
-            <label for="filterStyle" class="sr-only">Style</label>
+            <label for="filterStyle" class="field-label" data-i18n="lblStyle">Style</label>
             <input type="text" id="filterStyle" placeholder="Style" data-i18n-placeholder="phStyle" />
           </div>
 
           <div class="field">
-            <label for="filterSeason" class="sr-only">Season</label>
+            <label for="filterSeason" class="field-label" data-i18n="lblSeason">Season</label>
             <select id="filterSeason">
               <option value="ALL" data-i18n="optAllSeasons">-- All Seasons --</option>
             </select>
           </div>
 
           <div class="field">
-            <label for="filterDateFrom" class="sr-only">DeliveryDate from</label>
-            <input type="date" id="filterDateFrom" title="DeliveryDate from" />
+            <label for="filterPackingDate" class="field-label" data-i18n="lblPackingDate">Packing List Create Date</label>
+            <input type="date" id="filterPackingDate" title="Filter by Packing List Create Date" />
           </div>
 
           <div class="field">
-            <label for="filterDateTo" class="sr-only">DeliveryDate to</label>
-            <input type="date" id="filterDateTo" title="DeliveryDate to" />
+            <label for="filterPackplanDate" class="field-label" data-i18n="lblPackplanDate">Packplan Create Date</label>
+            <input type="date" id="filterPackplanDate" title="Filter by Packplan Create Date" />
           </div>
 
-          <div class="field field-wide">
-            <label for="filterAbnormal" class="sr-only">Abnormal data</label>
+          <div class="field">
+            <label for="filterAbnormal" class="field-label" data-i18n="lblAbnormal">Abnormal Data</label>
             <select id="filterAbnormal">
               <option value="ALL" data-i18n="optAbnAll">Abnormal data: show all</option>
               <option value="ABNORMAL" data-i18n="optAbnOnly">Abnormal data: abnormal only</option>
@@ -255,6 +255,10 @@
           </div>
 
           <div class="toolbar-right">
+            <label class="toggle-inline toggle-group" title="Group rows by PO Number + PoItem and sum Qty into one row">
+              <input type="checkbox" id="groupByPoItemToggle" checked />
+              <span data-i18n="groupByPoItem">Group PO Number + PoItem (Sum Qty)</span>
+            </label>
             <label class="toggle-inline" title="Highlight rows with missing key fields or Qty = 0">
               <input type="checkbox" id="highlightAbnormalToggle" checked />
               <span data-i18n="highlightAbnormal">Highlight abnormal</span>
@@ -407,7 +411,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="importer.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="importer.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
