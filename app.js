@@ -2,7 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "lc_report_records_v2";
-  const PREFS_KEY = "lc_report_prefs_v4";
+  const PREFS_KEY = "lc_report_prefs_v5";
 
   // ---------------------------------------------------------------------------
   // Translations (EN / Khmer / Both)
@@ -112,35 +112,42 @@
   };
 
   // ---------------------------------------------------------------------------
-  // All 42 Columns (39 from LC Nov.1.xlsx + 3 inserted right after Packing No)
+  // All 41 Columns (user-requested order first, remaining LC Nov.1 after)
   // ---------------------------------------------------------------------------
   const COLUMNS = [
-    { key: "mark", label: "Mark", type: "text", core: true, group: "Order Info" },
-    { key: "packingNo", label: "Packing No", type: "mono", core: true, group: "Order Info" },
-    { key: "packplanNo", label: "Packplan NO", type: "mono", core: true, group: "Order Info" },
-    { key: "packingListCreateDate", label: "Packing List Create Date", type: "mono", core: true, group: "Order Info" },
-    { key: "packplanCreateDate", label: "Packplan Create Date", type: "mono", core: true, group: "Order Info" },
-    { key: "deliveryDate", label: "DeliveryDate", type: "mono", core: true, group: "Order Info" },
-    { key: "deliveryDateShipment", label: "DeliveryDate(Shipment)", type: "mono", core: false, group: "Order Info" },
+    // Requested front columns (1–20)
+    { key: "poNumber", label: "PO Number", type: "mono", core: true, requiredForNormal: true, group: "Order Info" },
+    { key: "poItem", label: "PoItem", type: "text", core: true, group: "Order Info" },
     { key: "salesOrder", label: "Sales Order", type: "mono", core: true, requiredForNormal: true, group: "Order Info" },
     { key: "li", label: "Li", type: "mono", core: true, group: "Order Info" },
-    { key: "poNumber", label: "PO Number", type: "mono", core: true, requiredForNormal: true, group: "Order Info" },
-    { key: "combi", label: "Combi", type: "text", core: true, group: "Order Info" },
-    { key: "poItem", label: "PoItem", type: "text", core: true, group: "Order Info" },
+    { key: "size", label: "Size", type: "text", core: true, group: "Order Info" },
     { key: "qty", label: "Qty", type: "number", sum: true, core: true, group: "Order Info" },
-    { key: "uom", label: "UOM", type: "text", core: true, group: "Order Info" },
-    { key: "fgStock", label: "FG Stock", type: "text", core: false, group: "Product & Logistics" },
-    { key: "fgGeneric", label: "FG(Generic)", type: "mono", core: false, group: "Product & Logistics" },
-    { key: "materialNumber", label: "Material Number", type: "mono", core: false, group: "Product & Logistics" },
-    { key: "shipTo", label: "ShipTo", type: "text", core: true, group: "Product & Logistics" },
-    { key: "shipMode", label: "ShipMode", type: "text", core: true, group: "Product & Logistics" },
-    { key: "productionOrder", label: "Production Order", type: "mono", core: true, group: "Product & Logistics" },
-    { key: "jobNo", label: "JobNo", type: "mono", core: true, requiredForNormal: true, group: "Product & Logistics" },
-    { key: "season", label: "Season", type: "text", core: true, group: "Product & Logistics" },
-    { key: "style", label: "Style", type: "text", core: true, requiredForNormal: true, group: "Product & Logistics" },
-    { key: "orderType", label: "OrderType", type: "badge-soft", core: true, group: "Product & Logistics" },
-    { key: "size", label: "Size", type: "text", core: true, group: "Product & Logistics" },
-    { key: "soliCategory", label: "SOLI Category", type: "text", core: false, group: "SAP & Reference" },
+    { key: "custNoKnref", label: "CustNo(KNREF)", type: "mono", core: true, group: "Customer & Shipping" },
+    { key: "custOrderNo", label: "Cust Order No", type: "mono", core: true, group: "Customer & Shipping" },
+    { key: "shipTo", label: "ShipTo", type: "text", core: true, group: "Customer & Shipping" },
+    { key: "style", label: "Style", type: "text", core: true, requiredForNormal: true, group: "Product & Style" },
+    { key: "jobNo", label: "JobNo", type: "mono", core: true, requiredForNormal: true, group: "Product & Style" },
+    { key: "combi", label: "Combi", type: "text", core: true, group: "Product & Style" },
+    { key: "season", label: "Season", type: "text", core: true, group: "Product & Style" },
+    { key: "buyNumber", label: "Buy Number", type: "mono", core: true, group: "Product & Style" },
+    { key: "fashionAttribute01", label: "FashionAttibute01", type: "text", core: true, group: "Product & Style" },
+    { key: "fashionAttribute02", label: "FashionAttibute02", type: "text", core: true, group: "Product & Style" },
+    { key: "packingNo", label: "Packing No", type: "mono", core: true, group: "Packing & Dates" },
+    { key: "packplanNo", label: "Packplan NO", type: "mono", core: true, group: "Packing & Dates" },
+    { key: "packingListCreateDate", label: "Packing List Create Date", type: "mono", core: true, group: "Packing & Dates" },
+    { key: "packplanCreateDate", label: "Packplan Create Date", type: "mono", core: true, group: "Packing & Dates" },
+    // Remaining columns (21–41)
+    { key: "mark", label: "Mark", type: "text", core: false, group: "Other Details" },
+    { key: "deliveryDate", label: "DeliveryDate", type: "mono", core: false, group: "Other Details" },
+    { key: "deliveryDateShipment", label: "DeliveryDate(Shipment)", type: "mono", core: false, group: "Other Details" },
+    { key: "uom", label: "UOM", type: "text", core: false, group: "Other Details" },
+    { key: "fgStock", label: "FG Stock", type: "text", core: false, group: "Other Details" },
+    { key: "fgGeneric", label: "FG(Generic)", type: "mono", core: false, group: "Other Details" },
+    { key: "materialNumber", label: "Material Number", type: "mono", core: false, group: "Other Details" },
+    { key: "shipMode", label: "ShipMode", type: "text", core: false, group: "Other Details" },
+    { key: "productionOrder", label: "Production Order", type: "mono", core: false, group: "Other Details" },
+    { key: "orderType", label: "OrderType", type: "badge-soft", core: false, group: "Other Details" },
+    { key: "soliCategory", label: "SOLI Category", type: "text", core: false, group: "Other Details" },
     { key: "sapRefDoc", label: "SAPRefDoc", type: "mono", core: false, group: "SAP & Reference" },
     { key: "sapRefItem", label: "SAPRefItem", type: "mono", core: false, group: "SAP & Reference" },
     { key: "osapRefDoc", label: "OSAPRefDoc", type: "mono", core: false, group: "SAP & Reference" },
@@ -150,12 +157,7 @@
     { key: "changedLog", label: "Changed Log", type: "text", core: false, group: "SAP & Reference" },
     { key: "deliveryNo", label: "DeliveryNo", type: "mono", core: false, group: "SAP & Reference" },
     { key: "invoiceNo", label: "InvoiceNo", type: "mono", core: false, group: "SAP & Reference" },
-    { key: "custNoKnref", label: "CustNo(KNREF)", type: "mono", core: false, group: "SAP & Reference" },
-    { key: "custOrderNo", label: "Cust Order No", type: "mono", core: false, group: "SAP & Reference" },
-    { key: "orderReason", label: "OrderReason", type: "text", core: true, group: "SAP & Reference" },
-    { key: "fashionAttribute01", label: "FashionAttibute01", type: "text", core: false, group: "SAP & Reference" },
-    { key: "fashionAttribute02", label: "FashionAttibute02", type: "text", core: false, group: "SAP & Reference" },
-    { key: "buyNumber", label: "Buy Number", type: "mono", core: true, group: "SAP & Reference" },
+    { key: "orderReason", label: "OrderReason", type: "text", core: false, group: "SAP & Reference" },
   ];
 
   // Auto-mapping lookup normalized by lowercase alphanumeric header
@@ -385,6 +387,7 @@
     matchedRawCount: 0,
     filtered: [],
     selectedIds: new Set(),
+    expandedGroups: new Set(),
     topFilters: {
       po: "",
       style: "",
@@ -738,7 +741,7 @@
       const po = String(row.poNumber || "").trim();
       const item = String(row.poItem || "").trim();
       if (!po && !item) {
-        unkeyed.push({ ...row, _sourceIds: [row.id], _groupCount: 1, _fullTitles: {} });
+        unkeyed.push({ ...row, _sourceIds: [row.id], _sourceRows: [row], _groupCount: 1, _fullTitles: {} });
         return;
       }
       const key = `${po.toLowerCase()}||${item.toLowerCase()}`;
@@ -752,12 +755,13 @@
     groups.forEach((items, key) => {
       if (items.length === 1) {
         const only = items[0];
-        merged.push({ ...only, _sourceIds: [only.id], _groupCount: 1, _fullTitles: {} });
+        merged.push({ ...only, _sourceIds: [only.id], _sourceRows: [only], _groupCount: 1, _fullTitles: {} });
         return;
       }
       const combined = {
         id: `grp_${key}`,
         _sourceIds: items.map((r) => r.id),
+        _sourceRows: items,
         _groupCount: items.length,
         _fullTitles: {},
       };
@@ -808,7 +812,7 @@
     // 2. Optionally group by PO Number + PoItem & sum Qty into ONE row
     let rows = state.prefs.groupByPoItem
       ? groupRecordsByPoItem(rawMatched)
-      : rawMatched.map((r) => ({ ...r, _sourceIds: [r.id], _groupCount: 1, _fullTitles: {} }));
+      : rawMatched.map((r) => ({ ...r, _sourceIds: [r.id], _sourceRows: [r], _groupCount: 1, _fullTitles: {} }));
 
     // 3. Apply inline column filters
     const activeColFilters = Object.entries(state.colFilters).filter(([, v]) => String(v || "").trim() !== "");
@@ -921,11 +925,13 @@
         <th class="sticky-col-check">
           <input type="checkbox" id="selectAllCheckbox" title="Select all visible rows" />
         </th>
+        <th class="sticky-col-expand" title="Expand PO lines">+</th>
         ${headerCells}
         <th class="sticky-col-actions" style="text-align:center;">Actions</th>
       </tr>
       <tr class="filter-row">
         <th class="sticky-col-check"></th>
+        <th class="sticky-col-expand"></th>
         ${filterCells}
         <th class="sticky-col-actions"></th>
       </tr>
@@ -968,6 +974,55 @@
     }
   }
 
+  function renderDataCells(row, visibleCols, showPoCountBadge) {
+    const groupCount = row._groupCount || 1;
+    return visibleCols
+      .map((col) => {
+        const raw = row[col.key];
+        const fullTitle = row._fullTitles && row._fullTitles[col.key] ? ` title="${escapeHtml(row._fullTitles[col.key])}"` : "";
+        if (col.type === "number") {
+          const num = Number(raw) || 0;
+          const warn = col.key === "qty" && num <= 0 ? " missing-cell" : "";
+          return `<td class="num-col${warn}">${formatNumber(num)}</td>`;
+        }
+        const str = String(raw ?? "").trim();
+        if (col.type === "badge-soft" && str) {
+          return `<td${fullTitle}><span class="kpi-mini-pill pill-blue" style="cursor:default;">${escapeHtml(str)}</span></td>`;
+        }
+        const cls = col.type === "mono" ? "mono-col" : "";
+        if (!str && col.requiredForNormal) {
+          return `<td class="${cls} missing-cell" title="Missing required field">—</td>`;
+        }
+        const badge =
+          showPoCountBadge && col.key === "poNumber" && groupCount > 1
+            ? `<span class="po-line-count" title="${groupCount} lines inside this PO Number + PoItem">${groupCount}</span>`
+            : "";
+        return `<td class="${cls}"${fullTitle}>${escapeHtml(str)}${badge}</td>`;
+      })
+      .join("");
+  }
+
+  function renderSingleRowActions(recId) {
+    return `
+      <button type="button" class="icon-action" data-action="edit" data-id="${escapeHtml(recId)}" title="Edit row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </button>
+      <button type="button" class="icon-action" data-action="duplicate" data-id="${escapeHtml(recId)}" title="Duplicate row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+      </button>
+      <button type="button" class="icon-action delete" data-action="delete" data-id="${escapeHtml(recId)}" title="Delete row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </button>
+    `;
+  }
+
   function renderTableBody() {
     const visibleCols = getVisibleColumns();
     const pageRows = getPageRows();
@@ -982,37 +1037,29 @@
       .map((row) => {
         const reasons = getAbnormalReasons(row);
         const abn = reasons.length > 0;
-        const rowClass = abn && state.prefs.highlightAbnormal ? "row-abnormal" : "";
         const sourceIds = row._sourceIds || [row.id];
+        const sourceRows = row._sourceRows || [row];
         const groupCount = row._groupCount || 1;
         const isGroupedRow = groupCount > 1;
+        const isExpanded = isGroupedRow && state.expandedGroups.has(row.id);
         const checked = sourceIds.length > 0 && sourceIds.every((id) => state.selectedIds.has(id)) ? "checked" : "";
 
-        const cells = visibleCols
-          .map((col) => {
-            const raw = row[col.key];
-            const fullTitle = row._fullTitles && row._fullTitles[col.key] ? ` title="${escapeHtml(row._fullTitles[col.key])}"` : "";
-            if (col.type === "number") {
-              const num = Number(raw) || 0;
-              const warn = col.key === "qty" && num <= 0 ? " missing-cell" : "";
-              return `<td class="num-col${warn}">${formatNumber(num)}</td>`;
-            }
-            const str = String(raw ?? "").trim();
-            if (col.type === "badge-soft" && str) {
-              return `<td${fullTitle}><span class="kpi-mini-pill pill-blue" style="cursor:default;">${escapeHtml(str)}</span></td>`;
-            }
-            const cls = col.type === "mono" ? "mono-col" : "";
-            if (!str && col.requiredForNormal) {
-              return `<td class="${cls} missing-cell" title="Missing required field">—</td>`;
-            }
-            return `<td class="${cls}"${fullTitle}>${escapeHtml(str)}</td>`;
-          })
-          .join("");
+        const rowClasses = [
+          abn && state.prefs.highlightAbnormal ? "row-abnormal" : "",
+          isExpanded ? "row-expanded-parent" : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+
+        const expandCell = isGroupedRow
+          ? `<button type="button" class="expand-btn${isExpanded ? " expanded" : ""}" data-action="toggle-expand" data-group-id="${escapeHtml(row.id)}" title="${isExpanded ? "Collapse" : `Expand ${groupCount} lines`}">${isExpanded ? "−" : "+"}</button>`
+          : `<span class="expand-leaf-dot" title="1 line"></span>`;
+
+        const cells = renderDataCells(row, visibleCols, true);
 
         const actionBtns = isGroupedRow
           ? `
-              <span class="group-count-badge" title="${groupCount} rows summed">${groupCount}</span>
-              <button type="button" class="icon-action" data-action="expand-group" data-po="${escapeHtml(row.poNumber)}" data-item="${escapeHtml(row.poItem)}" title="View / edit ${groupCount} rows in this group">
+              <button type="button" class="icon-action" data-action="toggle-expand" data-group-id="${escapeHtml(row.id)}" title="${isExpanded ? "Collapse" : `View ${groupCount} lines`}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                   <circle cx="12" cy="12" r="3"></circle>
@@ -1024,36 +1071,48 @@
                 </svg>
               </button>
             `
-          : `
-              <button type="button" class="icon-action" data-action="edit" data-id="${escapeHtml(sourceIds[0])}" title="Edit row">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" stroke-linecap="round" stroke-linejoin="round"></path>
-                </svg>
-              </button>
-              <button type="button" class="icon-action" data-action="duplicate" data-id="${escapeHtml(sourceIds[0])}" title="Duplicate row">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                </svg>
-              </button>
-              <button type="button" class="icon-action delete" data-action="delete" data-id="${escapeHtml(sourceIds[0])}" title="Delete row">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke-linecap="round" stroke-linejoin="round"></path>
-                </svg>
-              </button>
-            `;
+          : renderSingleRowActions(sourceIds[0]);
 
-        return `
-          <tr class="${rowClass}" data-id="${escapeHtml(row.id)}" ${abn ? `title="Abnormal: ${escapeHtml(reasons.join(", "))}"` : ""}>
+        let html = `
+          <tr class="${rowClasses}" data-id="${escapeHtml(row.id)}" ${abn ? `title="Abnormal: ${escapeHtml(reasons.join(", "))}"` : ""}>
             <td class="sticky-col-check">
               <input type="checkbox" class="row-checkbox" data-ids="${escapeHtml(sourceIds.join(","))}" ${checked} />
             </td>
+            <td class="sticky-col-expand">${expandCell}</td>
             ${cells}
             <td class="sticky-col-actions" style="text-align:center;">
               <div class="row-actions">${actionBtns}</div>
             </td>
           </tr>
         `;
+
+        // Render expanded child sub-rows right underneath parent PO row
+        if (isExpanded) {
+          html += sourceRows
+            .map((child, idx) => {
+              const isLast = idx === sourceRows.length - 1;
+              const childChecked = state.selectedIds.has(child.id) ? "checked" : "";
+              const childAbn = isAbnormal(child) && state.prefs.highlightAbnormal;
+              const childCls = ["row-child", isLast ? "row-child-last" : "", childAbn ? "row-abnormal" : ""]
+                .filter(Boolean)
+                .join(" ");
+              return `
+                <tr class="${childCls}" data-child-of="${escapeHtml(row.id)}" data-id="${escapeHtml(child.id)}">
+                  <td class="sticky-col-check">
+                    <input type="checkbox" class="row-checkbox" data-ids="${escapeHtml(child.id)}" ${childChecked} />
+                  </td>
+                  <td class="sticky-col-expand"><span class="child-row-num">#${idx + 1}</span></td>
+                  ${renderDataCells(child, visibleCols, false)}
+                  <td class="sticky-col-actions" style="text-align:center;">
+                    <div class="row-actions">${renderSingleRowActions(child.id)}</div>
+                  </td>
+                </tr>
+              `;
+            })
+            .join("");
+        }
+
+        return html;
       })
       .join("");
 
@@ -1085,6 +1144,7 @@
     el.tableFoot.innerHTML = `
       <tr>
         <td class="sticky-col-check"></td>
+        <td class="sticky-col-expand"></td>
         ${cells}
         <td class="sticky-col-actions"></td>
       </tr>
@@ -1844,19 +1904,12 @@
       if (action === "edit") openEditModal(id);
       else if (action === "duplicate") duplicateRecord(id);
       else if (action === "delete") deleteRecord(id);
-      else if (action === "expand-group") {
-        // Switch to detail view filtered to this exact PO Number + PoItem
-        state.prefs.groupByPoItem = false;
-        el.groupByPoItemToggle.checked = false;
-        savePrefs();
-        el.filterPo.value = btn.dataset.po || "";
-        state.colFilters.poItem = btn.dataset.item || "";
-        const itemInp = el.tableHead.querySelector('[data-col-filter="poItem"]');
-        if (itemInp) itemInp.value = state.colFilters.poItem;
-        syncTopFiltersFromInputs();
-        state.page = 1;
-        updateView();
-        showToast(`Expanded PO ${btn.dataset.po} / PoItem ${btn.dataset.item}.`, "info");
+      else if (action === "toggle-expand") {
+        const gid = btn.dataset.groupId;
+        if (!gid) return;
+        if (state.expandedGroups.has(gid)) state.expandedGroups.delete(gid);
+        else state.expandedGroups.add(gid);
+        renderTableBody();
       } else if (action === "delete-group") {
         const ids = String(btn.dataset.ids || "")
           .split(",")

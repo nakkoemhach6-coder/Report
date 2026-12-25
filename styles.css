@@ -915,7 +915,19 @@ th.sorted-desc .sort-indicator {
   left: 0;
   z-index: 12;
   width: 36px;
+  min-width: 36px;
   text-align: center !important;
+}
+
+.sticky-col-expand {
+  position: sticky;
+  left: 36px;
+  z-index: 12;
+  width: 36px;
+  min-width: 36px;
+  text-align: center !important;
+  padding-left: 4px !important;
+  padding-right: 4px !important;
 }
 
 .sticky-col-type {
@@ -932,15 +944,102 @@ th.sorted-desc .sort-indicator {
 }
 
 thead .sticky-col-check,
+thead .sticky-col-expand,
 thead .sticky-col-type,
 thead .sticky-col-actions {
   z-index: 25;
 }
 
 tfoot .sticky-col-check,
+tfoot .sticky-col-expand,
 tfoot .sticky-col-type,
 tfoot .sticky-col-actions {
   z-index: 25;
+}
+
+/* Expand / Collapse + / - Button & Child Sub-rows */
+.expand-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--primary-border);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.14s ease;
+}
+
+.expand-btn:hover {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.expand-btn.expanded {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.expand-leaf-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+.child-row-num {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table tbody tr.row-expanded-parent td {
+  background: color-mix(in srgb, var(--primary-soft) 72%, var(--surface)) !important;
+  border-bottom-color: var(--primary-border);
+}
+
+.data-table tbody tr.row-child td {
+  background: color-mix(in srgb, var(--primary-soft) 36%, var(--surface)) !important;
+  font-size: 12px;
+  color: var(--text-secondary);
+  border-bottom: 1px dashed var(--border-strong);
+}
+
+.data-table tbody tr.row-child:hover td {
+  background: color-mix(in srgb, var(--primary-soft) 75%, var(--surface)) !important;
+}
+
+.data-table tbody tr.row-child td:first-child {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.data-table tbody tr.row-child-last td {
+  border-bottom: 2px solid var(--primary-border);
+}
+
+.po-line-count {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 0 6px;
+  height: 17px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: 1px solid var(--primary-border);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
 }
 
 .num-col {
