@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
   <div class="app-shell">
@@ -186,10 +186,9 @@
           </div>
 
           <div class="field">
-            <label for="filterSeason" class="field-label" data-i18n="lblSeason">Season</label>
-            <select id="filterSeason">
-              <option value="ALL" data-i18n="optAllSeasons">-- All Seasons --</option>
-            </select>
+            <label for="filterJobNo" class="field-label" data-i18n="lblJobNo">JobNo</label>
+            <input type="text" id="filterJobNo" list="jobNoList" placeholder="JobNo" data-i18n-placeholder="phJobNo" />
+            <datalist id="jobNoList"></datalist>
           </div>
 
           <div class="field">
@@ -411,7 +410,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="importer.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="importer.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

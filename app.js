@@ -37,7 +37,8 @@
     resetDemo: { en: "Reset Sample", km: "កំណត់គំរូឡើងវិញ", both: "Reset Sample" },
     lblPo: { en: "PO Number", km: "PO Number", both: "PO Number" },
     lblStyle: { en: "Style", km: "Style", both: "Style" },
-    lblSeason: { en: "Season", km: "Season", both: "Season" },
+    lblJobNo: { en: "JobNo", km: "JobNo", both: "JobNo" },
+    phJobNo: { en: "JobNo", km: "JobNo", both: "JobNo" },
     lblPackingDate: { en: "Packing List Create Date", km: "ថ្ងៃបង្កើត Packing List", both: "Packing List Create Date" },
     lblPackplanDate: { en: "Packplan Create Date", km: "ថ្ងៃបង្កើត Packplan", both: "Packplan Create Date" },
     lblAbnormal: { en: "Abnormal Data", km: "ទិន្នន័យខុសប្រក្រតី", both: "Abnormal Data" },
@@ -391,7 +392,7 @@
     topFilters: {
       po: "",
       style: "",
-      season: "ALL",
+      jobNo: "",
       packingDate: "",
       packplanDate: "",
       abnormal: "ALL",
@@ -446,7 +447,8 @@
     topFilterForm: document.getElementById("topFilterForm"),
     filterPo: document.getElementById("filterPo"),
     filterStyle: document.getElementById("filterStyle"),
-    filterSeason: document.getElementById("filterSeason"),
+    filterJobNo: document.getElementById("filterJobNo"),
+    jobNoList: document.getElementById("jobNoList"),
     filterPackingDate: document.getElementById("filterPackingDate"),
     filterPackplanDate: document.getElementById("filterPackplanDate"),
     filterAbnormal: document.getElementById("filterAbnormal"),
@@ -691,22 +693,11 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Season Dropdown Options (dynamic from loaded records)
+  // JobNo Autocomplete Options (dynamic from loaded records)
   // ---------------------------------------------------------------------------
-  function refreshSeasonOptions() {
-    const current = el.filterSeason.value;
-    const seasons = [...new Set(state.records.map((r) => String(r.season || "").trim()).filter(Boolean))].sort();
-    const lang = state.prefs.lang;
-    const allLabel = I18N.optAllSeasons[lang] || I18N.optAllSeasons.en;
-    el.filterSeason.innerHTML =
-      `<option value="ALL">${escapeHtml(allLabel)}</option>` +
-      seasons.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
-    if (seasons.includes(current)) {
-      el.filterSeason.value = current;
-    } else {
-      el.filterSeason.value = "ALL";
-      state.topFilters.season = "ALL";
-    }
+  function refreshJobNoOptions() {
+    const jobs = [...new Set(state.records.map((r) => String(r.jobNo || "").trim()).filter(Boolean))].sort();
+    el.jobNoList.innerHTML = jobs.slice(0, 500).map((j) => `<option value="${escapeHtml(j)}"></option>`).join("");
   }
 
   // ---------------------------------------------------------------------------
@@ -716,7 +707,7 @@
     state.topFilters = {
       po: el.filterPo.value.trim(),
       style: el.filterStyle.value.trim(),
-      season: el.filterSeason.value,
+      jobNo: el.filterJobNo.value.trim(),
       packingDate: el.filterPackingDate.value,
       packplanDate: el.filterPackplanDate.value,
       abnormal: el.filterAbnormal.value,
@@ -784,12 +775,13 @@
     const tf = state.topFilters;
     const poNeedle = tf.po.toLowerCase();
     const styleNeedle = tf.style.toLowerCase();
+    const jobNeedle = tf.jobNo.toLowerCase();
 
     // 1. Apply top filters to raw rows first (accurate daily create-date sums)
     const rawMatched = state.records.filter((row) => {
       if (poNeedle && !String(row.poNumber || "").toLowerCase().includes(poNeedle)) return false;
       if (styleNeedle && !String(row.style || "").toLowerCase().includes(styleNeedle)) return false;
-      if (tf.season !== "ALL" && String(row.season || "").trim() !== tf.season) return false;
+      if (jobNeedle && !String(row.jobNo || "").toLowerCase().includes(jobNeedle)) return false;
 
       if (tf.packingDate) {
         const pDate = String(row.packingListCreateDate || "").slice(0, 10);
@@ -1189,7 +1181,7 @@
     const tf = state.topFilters;
     if (tf.po) chips.push({ label: `PO Number: ${tf.po}`, clear: () => { el.filterPo.value = ""; } });
     if (tf.style) chips.push({ label: `Style: ${tf.style}`, clear: () => { el.filterStyle.value = ""; } });
-    if (tf.season !== "ALL") chips.push({ label: `Season: ${tf.season}`, clear: () => { el.filterSeason.value = "ALL"; } });
+    if (tf.jobNo) chips.push({ label: `JobNo: ${tf.jobNo}`, clear: () => { el.filterJobNo.value = ""; } });
     if (tf.packingDate) chips.push({ label: `Packing List Create Date: ${tf.packingDate}`, clear: () => { el.filterPackingDate.value = ""; } });
     if (tf.packplanDate) chips.push({ label: `Packplan Create Date: ${tf.packplanDate}`, clear: () => { el.filterPackplanDate.value = ""; } });
     if (tf.abnormal !== "ALL") {
@@ -1257,7 +1249,7 @@
   function clearAllFilters() {
     el.filterPo.value = "";
     el.filterStyle.value = "";
-    el.filterSeason.value = "ALL";
+    el.filterJobNo.value = "";
     el.filterPackingDate.value = "";
     el.filterPackplanDate.value = "";
     el.filterAbnormal.value = "ALL";
@@ -1367,7 +1359,7 @@
     if (!rec) return;
     state.records.unshift({ ...rec, id: makeId() });
     saveRecords();
-    refreshSeasonOptions();
+    refreshJobNoOptions();
     updateView();
     showToast("Record duplicated.", "success");
   }
@@ -1380,7 +1372,7 @@
     state.records = state.records.filter((r) => r.id !== id);
     state.selectedIds.delete(id);
     saveRecords();
-    refreshSeasonOptions();
+    refreshJobNoOptions();
     updateView();
     showToast("Record deleted.", "warning");
   }
@@ -1759,7 +1751,7 @@
       btn.addEventListener("click", () => {
         state.prefs.lang = btn.dataset.lang;
         applyLanguage();
-        refreshSeasonOptions();
+        refreshJobNoOptions();
         savePrefs();
       });
     });
@@ -1778,14 +1770,14 @@
       state.page = 1;
       updateView();
     });
-    [el.filterPo, el.filterStyle].forEach((inp) => {
+    [el.filterPo, el.filterStyle, el.filterJobNo].forEach((inp) => {
       inp.addEventListener("input", () => {
         syncTopFiltersFromInputs();
         state.page = 1;
         updateView();
       });
     });
-    [el.filterSeason, el.filterPackingDate, el.filterPackplanDate, el.filterAbnormal].forEach((sel) => {
+    [el.filterPackingDate, el.filterPackplanDate, el.filterAbnormal].forEach((sel) => {
       sel.addEventListener("change", () => {
         syncTopFiltersFromInputs();
         state.page = 1;
@@ -1857,7 +1849,7 @@
       state.records = SAMPLE_RECORDS.map((r) => ({ ...r }));
       state.selectedIds.clear();
       saveRecords();
-      refreshSeasonOptions();
+      refreshJobNoOptions();
       clearAllFilters();
       showToast("Sample dataset restored.", "success");
     });
@@ -1873,7 +1865,7 @@
       state.records = state.records.filter((r) => !state.selectedIds.has(r.id));
       state.selectedIds.clear();
       saveRecords();
-      refreshSeasonOptions();
+      refreshJobNoOptions();
       updateView();
       showToast(`Deleted ${count} record(s).`, "warning");
     });
@@ -1920,7 +1912,7 @@
         state.records = state.records.filter((r) => !idSet.has(r.id));
         ids.forEach((gid) => state.selectedIds.delete(gid));
         saveRecords();
-        refreshSeasonOptions();
+        refreshJobNoOptions();
         updateView();
         showToast(`Deleted ${ids.length} row(s).`, "warning");
       }
@@ -1960,7 +1952,7 @@
         showToast("New record added.", "success");
       }
       saveRecords();
-      refreshSeasonOptions();
+      refreshJobNoOptions();
       closeModal(el.recordModal);
       updateView();
     });
@@ -2014,7 +2006,7 @@
       }
 
       saveRecords();
-      refreshSeasonOptions();
+      refreshJobNoOptions();
       closeModal(el.importModal);
       clearAllFilters();
       const dateNote =
@@ -2051,7 +2043,7 @@
     applyTheme();
     applyLanguage();
     buildRecordFormGrid();
-    refreshSeasonOptions();
+    refreshJobNoOptions();
     renderColumnPopover();
     renderTableHead();
     bindEvents();
