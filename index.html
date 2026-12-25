@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <div class="app-shell">
@@ -364,7 +364,7 @@
 
         <!-- Parsed Workbook Controls -->
         <div class="import-parsed-panel" id="importParsedPanel" hidden>
-          <div class="import-controls-grid import-controls-2">
+          <div class="import-controls-grid">
             <div class="form-group">
               <label for="importSheetSelect" data-i18n="sheetLabel">Worksheet / Sheet</label>
               <select id="importSheetSelect"></select>
@@ -372,8 +372,16 @@
             <div class="form-group">
               <label for="importModeSelect" data-i18n="importModeLabel">Import Mode</label>
               <select id="importModeSelect">
-                <option value="replace" data-i18n="importReplace">Replace all rows</option>
                 <option value="append" data-i18n="importAppend">Append to existing rows</option>
+                <option value="replace" data-i18n="importReplace">Replace all rows</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="importDupModeSelect" data-i18n="dupModeLabel">Duplicate PO + PoItem</label>
+              <select id="importDupModeSelect">
+                <option value="smart" data-i18n="dupSmart">Cut duplicates (keep sizes)</option>
+                <option value="strict" data-i18n="dupStrict">Cut all duplicate PO+PoItem (1 row)</option>
+                <option value="none" data-i18n="dupNone">Keep all rows</option>
               </select>
             </div>
           </div>
@@ -410,7 +418,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="importer.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="importer.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

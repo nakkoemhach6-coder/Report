@@ -95,6 +95,18 @@
     orDrag: { en: "or drag & drop here", km: "ឬទាញទម្លាក់ទីនេះ", both: "or drag & drop here" },
     sheetLabel: { en: "Worksheet / Sheet", km: "សន្លឹកការងារ (Sheet)", both: "Worksheet / Sheet" },
     importModeLabel: { en: "Import Mode", km: "របៀបនាំចូល", both: "Import Mode" },
+    dupModeLabel: { en: "Duplicate PO + PoItem", km: "កាត់ទិន្នន័យជាន់ PO + PoItem", both: "Duplicate PO + PoItem" },
+    dupSmart: {
+      en: "Cut duplicates (keep sizes)",
+      km: "កាត់ PO+PoItem ជាន់ (រក្សា Size)",
+      both: "Cut duplicates (keep sizes)",
+    },
+    dupStrict: {
+      en: "Cut all duplicate PO+PoItem (1 row)",
+      km: "កាត់ជាន់ទាំងអស់ (1 PO+PoItem = 1 ជួរ)",
+      both: "Cut all duplicate PO+PoItem (1 row)",
+    },
+    dupNone: { en: "Keep all rows", km: "រក្សាទុកទាំងអស់", both: "Keep all rows" },
     importAppend: { en: "Append to existing rows", km: "បន្ថែមពីលើទិន្នន័យចាស់", both: "Append to existing rows" },
     importReplace: { en: "Replace all rows", km: "ជំនួសទិន្នន័យទាំងអស់", both: "Replace all rows" },
     mappingSummary: {
@@ -485,6 +497,7 @@
     importParsedPanel: document.getElementById("importParsedPanel"),
     importSheetSelect: document.getElementById("importSheetSelect"),
     importModeSelect: document.getElementById("importModeSelect"),
+    importDupModeSelect: document.getElementById("importDupModeSelect"),
     importSummaryBar: document.getElementById("importSummaryBar"),
     mappingGrid: document.getElementById("mappingGrid"),
     importPreviewTable: document.getElementById("importPreviewTable"),
@@ -1610,51 +1623,112 @@
       .join("");
   }
 
+  function getPoItemKey(rec) {
+    const po = String(rec.poNumber || "").trim().toLowerCase();
+    const item = String(rec.poItem || "").trim().toLowerCase();
+    if (!po && !item) return "";
+    return `${po}||${item}`;
+  }
+
+  function getExactLineKey(rec) {
+    const poItem = getPoItemKey(rec);
+    if (!poItem) return "";
+    const so = String(rec.salesOrder || "").trim().toLowerCase();
+    const li = String(rec.li || "").trim().toLowerCase();
+    const size = String(rec.size || "").trim().toLowerCase();
+    const mat = String(rec.materialNumber || "").trim().toLowerCase();
+    const prod = String(rec.productionOrder || "").trim().toLowerCase();
+    return [poItem, so, li, size, mat, prod].join("|");
+  }
+
+  // Filters out duplicate PO Number + PoItem records according to selected mode.
+  function deduplicateImportedRecords(candidates, mode, dupMode) {
+    if (dupMode === "none") {
+      return { kept: candidates, skippedCount: 0 };
+    }
+
+    const existingPoItemKeys = new Set();
+    if (mode === "append") {
+      state.records.forEach((r) => {
+        const k = getPoItemKey(r);
+        if (k) existingPoItemKeys.add(k);
+      });
+    }
+
+    const seenInFilePoItem = new Set();
+    const seenInFileExact = new Set();
+    const kept = [];
+    let skippedCount = 0;
+
+    for (let i = 0; i < candidates.length; i++) {
+      const rec = candidates[i];
+      const poItemKey = getPoItemKey(rec);
+
+      if (poItemKey) {
+        // Always skip any PO Number + PoItem that already exists in table (when appending)
+        if (existingPoItemKeys.has(poItemKey)) {
+          skippedCount++;
+          continue;
+        }
+        if (dupMode === "strict") {
+          if (seenInFilePoItem.has(poItemKey)) {
+            skippedCount++;
+            continue;
+          }
+          seenInFilePoItem.add(poItemKey);
+        } else {
+          // smart mode: preserve distinct size/li lines within the same uploaded PO+PoItem,
+          // while cutting exact duplicate lines inside the same file
+          const exactKey = getExactLineKey(rec);
+          if (exactKey && seenInFileExact.has(exactKey)) {
+            skippedCount++;
+            continue;
+          }
+          if (exactKey) seenInFileExact.add(exactKey);
+        }
+      }
+
+      kept.push(rec);
+    }
+
+    return { kept, skippedCount };
+  }
+
   function renderImportPreview() {
     const { rawRows, mapping } = state.importSession;
     const mappedKeys = [...new Set(mapping.filter(Boolean))];
-    const previewCols = COLUMNS.filter((c) => mappedKeys.includes(c.key));
+    const existingIndex = buildExistingDateIndex();
+    const todayStr = todayDateStr();
+    const mode = el.importModeSelect.value;
+    const dupMode = el.importDupModeSelect.value;
+
+    const allMapped = rawRows.map((r) => buildMappedRecord(r, mapping, existingIndex, todayStr));
+    const { kept, skippedCount } = deduplicateImportedRecords(allMapped, mode, dupMode);
 
     let totalQty = 0;
     let abnormalCount = 0;
     let packingCount = 0;
     let packplanCount = 0;
-    const qtyIdx = mapping.indexOf("qty");
-    const soIdx = mapping.indexOf("salesOrder");
-    const poIdx = mapping.indexOf("poNumber");
-    const jobIdx = mapping.indexOf("jobNo");
-    const styleIdx = mapping.indexOf("style");
-    const plIdx = mapping.indexOf("packingNo");
-    const ppIdx = mapping.indexOf("packplanNo");
 
-    for (let i = 0; i < rawRows.length; i++) {
-      const r = rawRows[i];
-      const q = qtyIdx >= 0 ? Number(String(r[qtyIdx] ?? "").replace(/,/g, "")) || 0 : 0;
-      totalQty += q;
-      if (plIdx >= 0 && String(r[plIdx] || "").trim()) packingCount++;
-      if (ppIdx >= 0 && String(r[ppIdx] || "").trim()) packplanCount++;
-      const missingKey =
-        (soIdx < 0 || !String(r[soIdx] || "").trim()) ||
-        (poIdx < 0 || !String(r[poIdx] || "").trim()) ||
-        (jobIdx < 0 || !String(r[jobIdx] || "").trim()) ||
-        (styleIdx < 0 || !String(r[styleIdx] || "").trim()) ||
-        q <= 0;
-      if (missingKey) abnormalCount++;
+    for (let i = 0; i < kept.length; i++) {
+      const rec = kept[i];
+      totalQty += Number(rec.qty) || 0;
+      if (String(rec.packingNo || "").trim()) packingCount++;
+      if (String(rec.packplanNo || "").trim()) packplanCount++;
+      if (isAbnormal(rec)) abnormalCount++;
     }
 
     el.importSummaryBar.innerHTML = `
-      <span>Rows: <strong>${formatNumber(rawRows.length)}</strong></span>
-      <span>Matched: <strong>${mappedKeys.length}</strong> / ${state.importSession.headers.length}</span>
+      <span>File rows: <strong>${formatNumber(rawRows.length)}</strong></span>
+      <span>Will import: <strong style="color:var(--emerald);">${formatNumber(kept.length)}</strong></span>
+      <span>Duplicates cut: <strong style="color:${skippedCount > 0 ? "var(--rose)" : "var(--text-muted)"};">${formatNumber(skippedCount)}</strong></span>
       <span>Total Qty: <strong>${formatNumber(totalQty)}</strong></span>
-      <span>Packing No: <strong style="color:var(--emerald);">${formatNumber(packingCount)}</strong></span>
-      <span>Packplan NO: <strong style="color:var(--primary);">${formatNumber(packplanCount)}</strong></span>
+      <span>Packing No: <strong>${formatNumber(packingCount)}</strong></span>
+      <span>Packplan NO: <strong>${formatNumber(packplanCount)}</strong></span>
       <span>Abnormal: <strong style="color:var(--amber);">${formatNumber(abnormalCount)}</strong></span>
     `;
 
-    const existingIndex = buildExistingDateIndex();
-    const todayStr = todayDateStr();
-    const sample = rawRows.slice(0, 5).map((r) => buildMappedRecord(r, mapping, existingIndex, todayStr));
-    // Include Packing List / Packplan Create Date columns in preview when auto-filled
+    const sample = kept.slice(0, 5);
     const previewKeys = new Set(mappedKeys);
     if (packingCount > 0) previewKeys.add("packingListCreateDate");
     if (packplanCount > 0) previewKeys.add("packplanCreateDate");
@@ -1665,21 +1739,23 @@
         <tr>${displayCols.map((c) => `<th>${escapeHtml(c.label)}</th>`).join("")}</tr>
       </thead>
       <tbody>
-        ${sample
-          .map(
-            (rec) =>
-              `<tr>${displayCols
-                .map((c) => {
-                  const val = c.type === "number" ? formatNumber(rec[c.key]) : String(rec[c.key] ?? "");
-                  return `<td>${escapeHtml(val)}</td>`;
-                })
-                .join("")}</tr>`
-          )
-          .join("")}
+        ${sample.length > 0
+          ? sample
+              .map(
+                (rec) =>
+                  `<tr>${displayCols
+                    .map((c) => {
+                      const val = c.type === "number" ? formatNumber(rec[c.key]) : String(rec[c.key] ?? "");
+                      return `<td>${escapeHtml(val)}</td>`;
+                    })
+                    .join("")}</tr>`
+              )
+              .join("")
+          : `<tr><td colspan="${displayCols.length}" style="text-align:center;color:var(--text-muted);padding:12px;">All rows were duplicates and cut out (0 new rows to import).</td></tr>`}
       </tbody>
     `;
 
-    el.confirmImportBtn.disabled = rawRows.length === 0 || mappedKeys.length === 0;
+    el.confirmImportBtn.disabled = kept.length === 0 || mappedKeys.length === 0;
   }
 
   async function loadWorkbookSheet(sheetName) {
@@ -1980,6 +2056,12 @@
     el.importSheetSelect.addEventListener("change", () => {
       loadWorkbookSheet(el.importSheetSelect.value);
     });
+    el.importModeSelect.addEventListener("change", () => {
+      if (state.importSession.rawRows.length) renderImportPreview();
+    });
+    el.importDupModeSelect.addEventListener("change", () => {
+      if (state.importSession.rawRows.length) renderImportPreview();
+    });
     el.mappingGrid.addEventListener("change", (e) => {
       const idx = e.target.dataset.mapIdx;
       if (idx === undefined) return;
@@ -1992,28 +2074,36 @@
       if (!rawRows || rawRows.length === 0) return;
       const existingIndex = buildExistingDateIndex();
       const todayStr = todayDateStr();
-      const imported = rawRows.map((cols) => buildMappedRecord(cols, mapping, existingIndex, todayStr));
       const mode = el.importModeSelect.value;
+      const dupMode = el.importDupModeSelect.value;
+      const allMapped = rawRows.map((cols) => buildMappedRecord(cols, mapping, existingIndex, todayStr));
+      const { kept, skippedCount } = deduplicateImportedRecords(allMapped, mode, dupMode);
 
-      const plDated = imported.filter((r) => r.packingListCreateDate).length;
-      const ppDated = imported.filter((r) => r.packplanCreateDate).length;
+      if (kept.length === 0) {
+        showToast(`All ${formatNumber(skippedCount)} rows were duplicate PO Number + PoItem and skipped.`, "warning");
+        return;
+      }
+
+      const plDated = kept.filter((r) => r.packingListCreateDate).length;
+      const ppDated = kept.filter((r) => r.packplanCreateDate).length;
 
       if (mode === "replace") {
-        state.records = imported;
+        state.records = kept;
         state.selectedIds.clear();
       } else {
-        state.records = [...imported, ...state.records];
+        state.records = [...kept, ...state.records];
       }
 
       saveRecords();
       refreshJobNoOptions();
       closeModal(el.importModal);
       clearAllFilters();
+      const dupNote = skippedCount > 0 ? ` · Cut ${formatNumber(skippedCount)} duplicate(s)` : "";
       const dateNote =
         plDated || ppDated
-          ? ` (Create dates: Packing ${formatNumber(plDated)}, Packplan ${formatNumber(ppDated)})`
+          ? ` · Create dates: Packing ${formatNumber(plDated)}, Packplan ${formatNumber(ppDated)}`
           : "";
-      showToast(`Imported ${formatNumber(imported.length)} rows from ${fileName}${dateNote}.`, "success");
+      showToast(`Imported ${formatNumber(kept.length)} rows from ${fileName}${dupNote}${dateNote}.`, "success");
     });
 
     document.querySelectorAll("[data-close]").forEach((btn) => {
