@@ -38,6 +38,7 @@
     columnsBtn: { en: "Columns", km: "ជួរឈរ", both: "Columns" },
     toggleColumns: { en: "Show / Hide Columns (41)", km: "បង្ហាញ / លាក់ជួរឈរ (41)", both: "Show / Hide Columns (41)" },
     coreCols: { en: "Core only", km: "ជួរសំខាន់ៗ", both: "Core only" },
+    resetWidths: { en: "Reset widths", km: "កំណត់ទំហំដើម", both: "Reset widths" },
     showAll: { en: "Show all", km: "បង្ហាញទាំងអស់", both: "Show all" },
     resetDemo: { en: "Reset Sample", km: "កំណត់គំរូឡើងវិញ", both: "Reset Sample" },
     lblPo: { en: "PO Number", km: "PO Number", both: "PO Number" },
@@ -487,6 +488,7 @@
       highlightAbnormal: true,
       groupByPoItem: true,
       visibleCols: Object.fromEntries(COLUMNS.map((c) => [c.key, true])),
+      colWidths: {},
     },
   };
 
@@ -513,6 +515,7 @@
     columnsPopover: document.getElementById("columnsPopover"),
     columnsList: document.getElementById("columnsList"),
     showCoreColsBtn: document.getElementById("showCoreColsBtn"),
+    resetColWidthsBtn: document.getElementById("resetColWidthsBtn"),
     showAllColsBtn: document.getElementById("showAllColsBtn"),
     resetSampleBtn: document.getElementById("resetSampleBtn"),
     topFilterForm: document.getElementById("topFilterForm"),
@@ -529,12 +532,15 @@
     exportCsvBtn: document.getElementById("exportCsvBtn"),
     printBtn: document.getElementById("printBtn"),
     clearPackplanBtn: document.getElementById("clearPackplanBtn"),
+    clearPackingListBtn: document.getElementById("clearPackingListBtn"),
+    clearPackingListLabel: document.getElementById("clearPackingListLabel"),
     deleteSelectedBtn: document.getElementById("deleteSelectedBtn"),
     deleteSelectedLabel: document.getElementById("deleteSelectedLabel"),
     groupByPoItemToggle: document.getElementById("groupByPoItemToggle"),
     highlightAbnormalToggle: document.getElementById("highlightAbnormalToggle"),
     statusText: document.getElementById("statusText"),
     activeChips: document.getElementById("activeChips"),
+    tableColgroup: document.getElementById("tableColgroup"),
     tableHead: document.getElementById("tableHead"),
     tableBody: document.getElementById("tableBody"),
     tableFoot: document.getElementById("tableFoot"),
@@ -962,8 +968,119 @@
     }).join("");
   }
 
+  // Compact default column widths (eliminates wasted empty space)
+  const DEFAULT_COL_WIDTHS = {
+    poNumber: 124,
+    poItem: 64,
+    salesOrder: 108,
+    li: 96,
+    size: 96,
+    qty: 70,
+    custNoKnref: 112,
+    custOrderNo: 112,
+    shipTo: 66,
+    style: 126,
+    jobNo: 122,
+    combi: 78,
+    season: 68,
+    buyNumber: 106,
+    fashionAttribute01: 118,
+    fashionAttribute02: 118,
+    packingNo: 110,
+    packplanNo: 110,
+    packingListCreateDate: 152,
+    packplanCreateDate: 142,
+    mark: 58,
+    deliveryDate: 104,
+    deliveryDateShipment: 148,
+    uom: 56,
+    fgStock: 76,
+    fgGeneric: 104,
+    materialNumber: 126,
+    shipMode: 106,
+    productionOrder: 116,
+    orderType: 84,
+    soliCategory: 100,
+    sapRefDoc: 100,
+    sapRefItem: 88,
+    osapRefDoc: 104,
+    osapRefItem: 92,
+    rejectReason: 102,
+    rejectDesc: 112,
+    changedLog: 102,
+    deliveryNo: 100,
+    invoiceNo: 100,
+    orderReason: 96,
+  };
+
+  function getColWidth(key) {
+    const custom = state.prefs.colWidths && Number(state.prefs.colWidths[key]);
+    if (Number.isFinite(custom) && custom >= 40) return Math.round(custom);
+    return DEFAULT_COL_WIDTHS[key] || 100;
+  }
+
+  function renderColgroup(visibleCols) {
+    const cols = visibleCols || getVisibleColumns();
+    el.tableColgroup.innerHTML =
+      `<col style="width:30px;">` +
+      `<col style="width:30px;">` +
+      cols.map((c) => `<col data-col-width="${c.key}" style="width:${getColWidth(c.key)}px;">`).join("") +
+      `<col style="width:90px;">`;
+  }
+
+  function bindColumnResizers() {
+    el.tableHead.querySelectorAll(".col-resizer").forEach((handle) => {
+      handle.addEventListener("click", (e) => e.stopPropagation());
+      handle.addEventListener("dblclick", (e) => {
+        e.stopPropagation();
+        const key = handle.dataset.resizeCol;
+        if (!key) return;
+        if (!state.prefs.colWidths) state.prefs.colWidths = {};
+        delete state.prefs.colWidths[key];
+        const colEl = el.tableColgroup.querySelector(`col[data-col-width="${key}"]`);
+        if (colEl) colEl.style.width = `${getColWidth(key)}px`;
+        savePrefs();
+      });
+      handle.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const key = handle.dataset.resizeCol;
+        if (!key) return;
+        const colEl = el.tableColgroup.querySelector(`col[data-col-width="${key}"]`);
+        if (!colEl) return;
+
+        const startX = e.clientX;
+        const startWidth = getColWidth(key);
+        handle.classList.add("resizing");
+        document.body.classList.add("is-resizing-col");
+        if (handle.setPointerCapture) handle.setPointerCapture(e.pointerId);
+
+        const onMove = (ev) => {
+          const next = Math.max(40, Math.min(480, Math.round(startWidth + (ev.clientX - startX))));
+          colEl.style.width = `${next}px`;
+          if (!state.prefs.colWidths) state.prefs.colWidths = {};
+          state.prefs.colWidths[key] = next;
+        };
+
+        const onUp = () => {
+          handle.classList.remove("resizing");
+          document.body.classList.remove("is-resizing-col");
+          handle.removeEventListener("pointermove", onMove);
+          handle.removeEventListener("pointerup", onUp);
+          handle.removeEventListener("pointercancel", onUp);
+          savePrefs();
+        };
+
+        handle.addEventListener("pointermove", onMove);
+        handle.addEventListener("pointerup", onUp);
+        handle.addEventListener("pointercancel", onUp);
+      });
+    });
+  }
+
   function renderTableHead() {
     const visibleCols = getVisibleColumns();
+    renderColgroup(visibleCols);
 
     const headerCells = visibleCols
       .map((col) => {
@@ -972,11 +1089,12 @@
         const arrow = isSorted ? (state.sortDir === "asc" ? "▲" : "▼") : "⇅";
         const cls = ["sortable", sortClass, col.type === "number" ? "num-col" : ""].filter(Boolean).join(" ");
         return `
-          <th class="${cls}" data-sort="${col.key}">
+          <th class="${cls}" data-sort="${col.key}" title="${escapeHtml(col.label)} (drag edge to resize, double-click to reset)">
             <span class="th-inner">
               <span>${escapeHtml(col.label)}</span>
               <span class="sort-indicator">${arrow}</span>
             </span>
+            <span class="col-resizer" data-resize-col="${col.key}"></span>
           </th>
         `;
       })
@@ -1017,8 +1135,11 @@
       </tr>
     `;
 
+    bindColumnResizers();
+
     el.tableHead.querySelectorAll("th[data-sort]").forEach((th) => {
-      th.addEventListener("click", () => {
+      th.addEventListener("click", (e) => {
+        if (e.target.closest(".col-resizer")) return;
         const key = th.dataset.sort;
         if (state.sortKey === key) {
           state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
@@ -1066,8 +1187,9 @@
           return `<td class="num-col${warn}">${formatNumber(num)}</td>`;
         }
         const str = String(raw ?? "").trim();
+        const cellTitle = fullTitle || (str ? ` title="${escapeHtml(str)}"` : "");
         if (col.type === "badge-soft" && str) {
-          return `<td${fullTitle}><span class="kpi-mini-pill pill-blue" style="cursor:default;">${escapeHtml(str)}</span></td>`;
+          return `<td${cellTitle}><span class="kpi-mini-pill pill-blue" style="cursor:default;">${escapeHtml(str)}</span></td>`;
         }
         const cls = col.type === "mono" ? "mono-col" : "";
         if (!str && col.requiredForNormal) {
@@ -1077,7 +1199,7 @@
           showPoCountBadge && col.key === "poNumber" && groupCount > 1
             ? `<span class="po-line-count" title="${groupCount} lines inside this PO Number + PoItem">${groupCount}</span>`
             : "";
-        return `<td class="${cls}"${fullTitle}>${escapeHtml(str)}${badge}</td>`;
+        return `<td class="${cls}"${cellTitle}>${escapeHtml(str)}${badge}</td>`;
       })
       .join("");
   }
@@ -1319,6 +1441,9 @@
     const count = state.selectedIds.size;
     el.deleteSelectedBtn.hidden = count === 0;
     el.deleteSelectedLabel.textContent = `Delete (${count})`;
+    // Clear Packing List strictly requires selecting row(s) or Select All
+    el.clearPackingListBtn.disabled = count === 0;
+    el.clearPackingListLabel.textContent = `Clear Packing List (${count})`;
   }
 
   function updateView() {
@@ -2242,6 +2367,12 @@
       renderTableHead();
       updateView();
     });
+    el.resetColWidthsBtn.addEventListener("click", () => {
+      state.prefs.colWidths = {};
+      savePrefs();
+      renderColgroup();
+      showToast("Column widths reset to compact defaults.", "info");
+    });
     el.showCoreColsBtn.addEventListener("click", () => {
       COLUMNS.forEach((c) => {
         state.prefs.visibleCols[c.key] = Boolean(c.core);
@@ -2304,6 +2435,40 @@
       saveRecords();
       updateView();
       showToast(`Cleared Packplan NO & Create Date from ${formatNumber(filledCount)} row(s).`, "success");
+    });
+
+    // Clear Packing List STRICTLY requires selecting row(s) one-by-one or via Select All
+    el.clearPackingListBtn.addEventListener("click", () => {
+      const selectedCount = state.selectedIds.size;
+      if (selectedCount === 0) {
+        showToast("Please select row(s) or use Select All first.", "warning");
+        return;
+      }
+      const affectedCount = state.records.filter(
+        (r) =>
+          state.selectedIds.has(r.id) &&
+          (String(r.packingNo || "").trim() || String(r.packingListCreateDate || "").trim())
+      ).length;
+      if (affectedCount === 0) {
+        showToast("Selected row(s) have no Packing No or Packing List Create Date to clear.", "info");
+        return;
+      }
+      if (
+        !confirm(
+          `Clear Packing No & Packing List Create Date from ${formatNumber(affectedCount)} selected row(s)?\n(Unselected rows and all other columns will stay unchanged.)`
+        )
+      ) {
+        return;
+      }
+      state.records = state.records.map((r) =>
+        state.selectedIds.has(r.id)
+          ? { ...r, packingNo: "", packingListCreateDate: "" }
+          : r
+      );
+      state.selectedIds.clear();
+      saveRecords();
+      updateView();
+      showToast(`Cleared Packing No & Create Date from ${formatNumber(affectedCount)} selected row(s).`, "success");
     });
 
     el.deleteSelectedBtn.addEventListener("click", () => {

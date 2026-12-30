@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=11" />
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body>
   <div class="app-shell">
@@ -160,6 +160,7 @@
                 <div class="popover-title" data-i18n="toggleColumns">Show / Hide Columns (41)</div>
                 <div class="popover-list" id="columnsList"></div>
                 <div class="popover-footer">
+                  <button type="button" class="btn btn-ghost btn-xs" id="resetColWidthsBtn" data-i18n="resetWidths">Reset widths</button>
                   <button type="button" class="btn btn-ghost btn-xs" id="showCoreColsBtn" data-i18n="coreCols">Core only</button>
                   <button type="button" class="btn btn-ghost btn-xs" id="showAllColsBtn" data-i18n="showAll">Show all</button>
                 </div>
@@ -260,6 +261,13 @@
               </svg>
               <span data-i18n="clearPackplanBtn">Clear Packplan</span>
             </button>
+            <button type="button" class="btn btn-warning-outline btn-sm" id="clearPackingListBtn" disabled title="Select row(s) or Select All first to clear Packing No &amp; Packing List Create Date">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.8 2.4c.8-.8 2-.8 2.8 0l5 5c.8.8.8 2 0 2.8L12 20" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="m6 11 7 7" stroke-linecap="round"></path>
+              </svg>
+              <span id="clearPackingListLabel">Clear Packing List (0)</span>
+            </button>
             <button type="button" class="btn btn-danger-ghost btn-sm" id="deleteSelectedBtn" hidden>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
@@ -289,6 +297,7 @@
       <!-- Data Table -->
       <section class="table-wrapper" id="tableWrapper">
         <table class="data-table" id="dataTable">
+          <colgroup id="tableColgroup"></colgroup>
           <thead id="tableHead"></thead>
           <tbody id="tableBody"></tbody>
           <tfoot id="tableFoot"></tfoot>
@@ -435,7 +444,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="importer.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="importer.js?v=12"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>
