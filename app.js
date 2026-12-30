@@ -497,7 +497,7 @@
       abnormal: "ALL",
     },
     activeView: "table", // "table" | "dashboard"
-    dashMetric: "qty", // "qty" | "po"
+    dashMetric: "po", // "po" (primary) | "qty"
     dashBuyFilter: "ALL",
     colFilters: {},
     sortKey: "deliveryDate",
@@ -1621,25 +1621,25 @@
         dailyMap.set(g.ppDate, d);
       }
 
-      const b = buyMap.get(g.buyNumber) || { name: g.buyNumber, totalQty: 0, totalPo: 0, plQty: 0, ppQty: 0 };
+      const b = buyMap.get(g.buyNumber) || { name: g.buyNumber, totalQty: 0, totalPo: 0, plPo: 0, ppPo: 0, plQty: 0, ppQty: 0 };
       b.totalQty += g.qty;
       b.totalPo++;
-      if (g.hasPl) b.plQty += g.qty;
-      if (g.hasPp) b.ppQty += g.qty;
+      if (g.hasPl) { b.plPo++; b.plQty += g.qty; }
+      if (g.hasPp) { b.ppPo++; b.ppQty += g.qty; }
       buyMap.set(g.buyNumber, b);
 
-      const s = shipMap.get(g.shipTo) || { name: g.shipTo, totalQty: 0, totalPo: 0, plQty: 0, ppQty: 0 };
+      const s = shipMap.get(g.shipTo) || { name: g.shipTo, totalQty: 0, totalPo: 0, plPo: 0, ppPo: 0, plQty: 0, ppQty: 0 };
       s.totalQty += g.qty;
       s.totalPo++;
-      if (g.hasPl) s.plQty += g.qty;
-      if (g.hasPp) s.ppQty += g.qty;
+      if (g.hasPl) { s.plPo++; s.plQty += g.qty; }
+      if (g.hasPp) { s.ppPo++; s.ppQty += g.qty; }
       shipMap.set(g.shipTo, s);
 
-      const sn = seasonMap.get(g.season) || { name: g.season, totalQty: 0, totalPo: 0, plQty: 0, ppQty: 0 };
+      const sn = seasonMap.get(g.season) || { name: g.season, totalQty: 0, totalPo: 0, plPo: 0, ppPo: 0, plQty: 0, ppQty: 0 };
       sn.totalQty += g.qty;
       sn.totalPo++;
-      if (g.hasPl) sn.plQty += g.qty;
-      if (g.hasPp) sn.ppQty += g.qty;
+      if (g.hasPl) { sn.plPo++; sn.plQty += g.qty; }
+      if (g.hasPp) { sn.ppPo++; sn.ppQty += g.qty; }
       seasonMap.set(g.season, sn);
     });
 
@@ -1648,36 +1648,39 @@
     const ppQtyPct = pct(ppDoneQty, totalQty);
     const plPoPct = pct(plDonePo, totalPo);
     const ppPoPct = pct(ppDonePo, totalPo);
+    const pendingPlPo = Math.max(0, totalPo - plDonePo);
+    const pendingPpPo = Math.max(0, totalPo - ppDonePo);
+    const pendingPlQty = Math.max(0, totalQty - plDoneQty);
 
-    // 1. Dashboard KPI Cards
+    // 1. Dashboard KPI Cards (PO + PoItem primary, Qty alongside)
     el.dashKpiGrid.innerHTML = `
       <div class="dash-kpi">
         <div class="dash-kpi-top">
           <span class="dash-kpi-label">Total Orders · សរុប</span>
-          <span class="dash-kpi-badge pill-blue">${formatNumber(totalPo)} PO+Item</span>
+          <span class="dash-kpi-badge pill-blue">${formatNumber(sourceRows.length)} rows</span>
         </div>
-        <div class="dash-kpi-num">${formatNumber(totalQty)}</div>
-        <div class="dash-kpi-sub">Total Qty · ${formatNumber(sourceRows.length)} raw rows</div>
+        <div class="dash-kpi-num">${formatNumber(totalPo)} <span style="font-size:13px;font-weight:600;color:var(--text-muted);">PO+Item</span></div>
+        <div class="dash-kpi-sub">Total Qty: <strong>${formatNumber(totalQty)}</strong></div>
       </div>
 
       <div class="dash-kpi">
         <div class="dash-kpi-top">
           <span class="dash-kpi-label">Packing List Done</span>
-          <span class="dash-kpi-badge pill-in">${plQtyPct}%</span>
+          <span class="dash-kpi-badge pill-in">${plPoPct}%</span>
         </div>
-        <div class="dash-kpi-num" style="color:var(--emerald);">${formatNumber(plDoneQty)}</div>
-        <div class="dash-progress-track"><div class="dash-progress-fill fill-packing" style="width:${plQtyPct}%"></div></div>
-        <div class="dash-kpi-sub">${formatNumber(plDonePo)} / ${formatNumber(totalPo)} PO+PoItem completed</div>
+        <div class="dash-kpi-num" style="color:var(--emerald);">${formatNumber(plDonePo)} <span style="font-size:13px;font-weight:600;color:var(--text-muted);">/ ${formatNumber(totalPo)}</span></div>
+        <div class="dash-progress-track"><div class="dash-progress-fill fill-packing" style="width:${plPoPct}%"></div></div>
+        <div class="dash-kpi-sub">Qty: <strong>${formatNumber(plDoneQty)}</strong> / ${formatNumber(totalQty)} (${plQtyPct}%)</div>
       </div>
 
       <div class="dash-kpi">
         <div class="dash-kpi-top">
           <span class="dash-kpi-label">Packplan Done</span>
-          <span class="dash-kpi-badge pill-blue">${ppQtyPct}%</span>
+          <span class="dash-kpi-badge pill-blue">${ppPoPct}%</span>
         </div>
-        <div class="dash-kpi-num" style="color:var(--primary);">${formatNumber(ppDoneQty)}</div>
-        <div class="dash-progress-track"><div class="dash-progress-fill fill-packplan" style="width:${ppQtyPct}%"></div></div>
-        <div class="dash-kpi-sub">${formatNumber(ppDonePo)} / ${formatNumber(totalPo)} PO+PoItem completed</div>
+        <div class="dash-kpi-num" style="color:var(--primary);">${formatNumber(ppDonePo)} <span style="font-size:13px;font-weight:600;color:var(--text-muted);">/ ${formatNumber(totalPo)}</span></div>
+        <div class="dash-progress-track"><div class="dash-progress-fill fill-packplan" style="width:${ppPoPct}%"></div></div>
+        <div class="dash-kpi-sub">Qty: <strong>${formatNumber(ppDoneQty)}</strong> / ${formatNumber(totalQty)} (${ppQtyPct}%)</div>
       </div>
 
       <div class="dash-kpi">
@@ -1685,8 +1688,8 @@
           <span class="dash-kpi-label">Pending · នៅសល់</span>
           <span class="dash-kpi-badge" style="background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border);">${formatNumber(abnormalRaw)} abnormal</span>
         </div>
-        <div class="dash-kpi-num" style="color:var(--amber);">${formatNumber(Math.max(0, totalPo - plDonePo))}</div>
-        <div class="dash-kpi-sub">No Packing: ${formatNumber(Math.max(0, totalPo - plDonePo))} · No Packplan: ${formatNumber(Math.max(0, totalPo - ppDonePo))}</div>
+        <div class="dash-kpi-num" style="color:var(--amber);">${formatNumber(pendingPlPo)} <span style="font-size:13px;font-weight:600;color:var(--text-muted);">PO+Item</span></div>
+        <div class="dash-kpi-sub">No PL Qty: <strong>${formatNumber(pendingPlQty)}</strong> · No PP: ${formatNumber(pendingPpPo)} PO+Item</div>
       </div>
     `;
 
@@ -1744,19 +1747,20 @@
       el.dashDailyChart.innerHTML = `<svg class="dash-svg-chart" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="xMidYMid meet">${gridLines}${bars}</svg>`;
     }
 
-    // 3. Completion Rate Donuts
+    // 3. Completion Rate Donuts (PO + PoItem primary, Qty shown underneath)
     el.dashDonuts.innerHTML = `
       <div class="donut-box">
         <div class="donut-ring">
           ${buildDonutSvg(byQty ? plQtyPct : plPoPct, "#10b981")}
           <div class="donut-center">
             <span class="donut-pct" style="color:var(--emerald);">${byQty ? plQtyPct : plPoPct}%</span>
-            <span class="donut-lbl">Packing</span>
+            <span class="donut-lbl">${byQty ? "Qty" : "PO+Item"}</span>
           </div>
         </div>
         <div class="donut-caption">
           <strong>Packing List</strong>
-          <span>${byQty ? `${formatNumber(plDoneQty)} / ${formatNumber(totalQty)} Qty` : `${formatNumber(plDonePo)} / ${formatNumber(totalPo)} PO`}</span>
+          <span>${formatNumber(plDonePo)} / ${formatNumber(totalPo)} PO+Item</span>
+          <span style="display:block;">${formatNumber(plDoneQty)} / ${formatNumber(totalQty)} Qty</span>
         </div>
       </div>
       <div class="donut-box">
@@ -1764,37 +1768,40 @@
           ${buildDonutSvg(byQty ? ppQtyPct : ppPoPct, "#3b82f6")}
           <div class="donut-center">
             <span class="donut-pct" style="color:var(--primary);">${byQty ? ppQtyPct : ppPoPct}%</span>
-            <span class="donut-lbl">Packplan</span>
+            <span class="donut-lbl">${byQty ? "Qty" : "PO+Item"}</span>
           </div>
         </div>
         <div class="donut-caption">
           <strong>Packplan</strong>
-          <span>${byQty ? `${formatNumber(ppDoneQty)} / ${formatNumber(totalQty)} Qty` : `${formatNumber(ppDonePo)} / ${formatNumber(totalPo)} PO`}</span>
+          <span>${formatNumber(ppDonePo)} / ${formatNumber(totalPo)} PO+Item</span>
+          <span style="display:block;">${formatNumber(ppDoneQty)} / ${formatNumber(totalQty)} Qty</span>
         </div>
       </div>
     `;
 
-    // 4. Breakdown Lists (Buy Number, ShipTo, Season)
+    // 4. Breakdown Lists (sorted & labeled with PO + PoItem primary, Qty alongside)
     function renderBreakdownList(container, itemsMap, clickAttr) {
-      const sorted = [...itemsMap.values()].sort((a, b) => b.totalQty - a.totalQty).slice(0, 8);
+      const sorted = [...itemsMap.values()]
+        .sort((a, b) => (byQty ? b.totalQty - a.totalQty : b.totalPo - a.totalPo))
+        .slice(0, 8);
       if (sorted.length === 0) {
         container.innerHTML = `<div class="dash-empty">No data available.</div>`;
         return;
       }
       container.innerHTML = sorted
         .map((item) => {
-          const plP = pct(item.plQty, item.totalQty);
-          const ppP = pct(item.ppQty, item.totalQty);
+          const plP = byQty ? pct(item.plQty, item.totalQty) : pct(item.plPo, item.totalPo);
+          const ppP = byQty ? pct(item.ppQty, item.totalQty) : pct(item.ppPo, item.totalPo);
           const canClick = clickAttr && item.name !== "(Blank)";
           return `
             <div class="dash-bar-item${canClick ? " clickable" : ""}" ${canClick ? `data-${clickAttr}="${escapeHtml(item.name)}"` : ""}>
               <div class="dash-bar-top">
                 <span class="dash-bar-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
-                <span class="dash-bar-val">${formatNumber(item.totalQty)} Qty · ${formatNumber(item.totalPo)} PO · PL ${plP}% / PP ${ppP}%</span>
+                <span class="dash-bar-val"><strong>${formatNumber(item.totalPo)} PO+Item</strong> · ${formatNumber(item.totalQty)} Qty · PL ${plP}% / PP ${ppP}%</span>
               </div>
               <div class="dash-dual-bar">
-                <div class="dash-progress-track" title="Packing List: ${plP}%"><div class="dash-progress-fill fill-packing" style="width:${plP}%"></div></div>
-                <div class="dash-progress-track" title="Packplan: ${ppP}%"><div class="dash-progress-fill fill-packplan" style="width:${ppP}%"></div></div>
+                <div class="dash-progress-track" title="Packing List: ${formatNumber(item.plPo)}/${formatNumber(item.totalPo)} PO+Item (${formatNumber(item.plQty)} Qty)"><div class="dash-progress-fill fill-packing" style="width:${plP}%"></div></div>
+                <div class="dash-progress-track" title="Packplan: ${formatNumber(item.ppPo)}/${formatNumber(item.totalPo)} PO+Item (${formatNumber(item.ppQty)} Qty)"><div class="dash-progress-fill fill-packplan" style="width:${ppP}%"></div></div>
               </div>
             </div>
           `;
