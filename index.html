@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <div class="app-shell">
@@ -367,16 +367,37 @@
         </div>
         <div class="dash-controls">
           <div class="dash-filter-pair">
-            <label for="dashDateFilter" class="dash-inline-label" data-i18n="lblCreateDate">Create Date</label>
-            <select id="dashDateFilter" class="dash-select" aria-label="Filter dashboard by Create Date">
-              <option value="ALL">All Create Dates</option>
-            </select>
+            <span class="dash-inline-label" data-i18n="lblCreateDate">Create Date</span>
+            <div class="multi-select" id="dashDateMulti">
+              <button type="button" class="multi-select-btn" id="dashDateBtn" aria-expanded="false">
+                <span id="dashDateBtnText">All Create Dates</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              </button>
+              <div class="multi-select-panel" id="dashDatePanel" hidden>
+                <div class="multi-select-head">
+                  <button type="button" class="ms-link" data-ms-action="all" data-ms-target="date">Select all</button>
+                  <button type="button" class="ms-link" data-ms-action="clear" data-ms-target="date">Clear</button>
+                </div>
+                <div class="multi-select-list" id="dashDateList"></div>
+              </div>
+            </div>
           </div>
+
           <div class="dash-filter-pair">
-            <label for="dashBuyFilter" class="dash-inline-label" data-i18n="lblBuyNumber">Buy Number</label>
-            <select id="dashBuyFilter" class="dash-select" aria-label="Filter dashboard by Buy Number">
-              <option value="ALL">All Buy Numbers</option>
-            </select>
+            <span class="dash-inline-label" data-i18n="lblBuyNumber">Buy Number</span>
+            <div class="multi-select" id="dashBuyMulti">
+              <button type="button" class="multi-select-btn" id="dashBuyBtn" aria-expanded="false">
+                <span id="dashBuyBtnText">All Buy Numbers</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              </button>
+              <div class="multi-select-panel" id="dashBuyPanel" hidden>
+                <div class="multi-select-head">
+                  <button type="button" class="ms-link" data-ms-action="all" data-ms-target="buy">Select all</button>
+                  <button type="button" class="ms-link" data-ms-action="clear" data-ms-target="buy">Clear</button>
+                </div>
+                <div class="multi-select-list" id="dashBuyListMs"></div>
+              </div>
+            </div>
           </div>
           <div class="lang-switch" role="group" aria-label="Chart metric">
             <button type="button" class="lang-btn active" data-dash-metric="po" id="dashMetricPoBtn">PO+PoItem</button>
@@ -552,7 +573,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="importer.js?v=15"></script>
-  <script src="app.js?v=15"></script>
+  <script src="importer.js?v=16"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>

@@ -499,8 +499,8 @@
     },
     activeView: "table", // "table" | "dashboard"
     dashMetric: "po", // "po" (primary) | "qty"
-    dashDateFilter: "ALL",
-    dashBuyFilter: "ALL",
+    dashSelectedDates: new Set(), // empty Set = ALL dates
+    dashSelectedBuys: new Set(), // empty Set = ALL buy numbers
     colFilters: {},
     sortKey: "deliveryDate",
     sortDir: "desc",
@@ -575,8 +575,16 @@
     tableKpiSection: document.getElementById("tableKpiSection"),
     tableMainCard: document.getElementById("tableMainCard"),
     dashboardView: document.getElementById("dashboardView"),
-    dashDateFilter: document.getElementById("dashDateFilter"),
-    dashBuyFilter: document.getElementById("dashBuyFilter"),
+    dashDateMulti: document.getElementById("dashDateMulti"),
+    dashDateBtn: document.getElementById("dashDateBtn"),
+    dashDateBtnText: document.getElementById("dashDateBtnText"),
+    dashDatePanel: document.getElementById("dashDatePanel"),
+    dashDateList: document.getElementById("dashDateList"),
+    dashBuyMulti: document.getElementById("dashBuyMulti"),
+    dashBuyBtn: document.getElementById("dashBuyBtn"),
+    dashBuyBtnText: document.getElementById("dashBuyBtnText"),
+    dashBuyPanel: document.getElementById("dashBuyPanel"),
+    dashBuyListMs: document.getElementById("dashBuyListMs"),
     dashMetricBtns: document.querySelectorAll("[data-dash-metric]"),
     dashKpiGrid: document.getElementById("dashKpiGrid"),
     dashDailyChart: document.getElementById("dashDailyChart"),
@@ -848,34 +856,103 @@
     if (el.buyNumberList) {
       el.buyNumberList.innerHTML = buys.slice(0, 500).map((b) => `<option value="${escapeHtml(b)}"></option>`).join("");
     }
-    if (el.dashDateFilter) {
-      const prevDate = el.dashDateFilter.value;
-      const dateSet = new Set();
-      state.records.forEach((r) => {
-        if (isValidDateValue(r.packingListCreateDate)) dateSet.add(String(r.packingListCreateDate).slice(0, 10));
-        if (isValidDateValue(r.packplanCreateDate)) dateSet.add(String(r.packplanCreateDate).slice(0, 10));
-      });
-      const dates = [...dateSet].sort((a, b) => b.localeCompare(a));
-      el.dashDateFilter.innerHTML =
-        `<option value="ALL">All Create Dates (${dates.length})</option>` +
-        dates.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("");
-      if (dates.includes(prevDate)) {
-        el.dashDateFilter.value = prevDate;
+    // Build PO+PoItem counts per Create Date and per Buy Number for multi-select checkboxes
+    const dateCounts = new Map();
+    const buyCounts = new Map();
+    const seenDatePo = new Set();
+    const seenBuyPo = new Set();
+    state.records.forEach((r) => {
+      const poKey = getPoItemKey(r) || r.id;
+      const plD = isValidDateValue(r.packingListCreateDate) ? String(r.packingListCreateDate).slice(0, 10) : "";
+      const ppD = isValidDateValue(r.packplanCreateDate) ? String(r.packplanCreateDate).slice(0, 10) : "";
+      if (plD && !seenDatePo.has(`${plD}|${poKey}`)) {
+        seenDatePo.add(`${plD}|${poKey}`);
+        dateCounts.set(plD, (dateCounts.get(plD) || 0) + 1);
+      }
+      if (ppD && ppD !== plD && !seenDatePo.has(`${ppD}|${poKey}`)) {
+        seenDatePo.add(`${ppD}|${poKey}`);
+        dateCounts.set(ppD, (dateCounts.get(ppD) || 0) + 1);
+      }
+      const b = String(r.buyNumber || "").trim();
+      if (b && !seenBuyPo.has(`${b}|${poKey}`)) {
+        seenBuyPo.add(`${b}|${poKey}`);
+        buyCounts.set(b, (buyCounts.get(b) || 0) + 1);
+      }
+    });
+
+    const dates = [...dateCounts.keys()].sort((a, b) => b.localeCompare(a));
+    // Remove stale selections
+    for (const d of state.dashSelectedDates) {
+      if (!dateCounts.has(d)) state.dashSelectedDates.delete(d);
+    }
+    for (const b of state.dashSelectedBuys) {
+      if (!buyCounts.has(b)) state.dashSelectedBuys.delete(b);
+    }
+
+    if (el.dashDateList) {
+      el.dashDateList.innerHTML = dates.length
+        ? dates
+            .map(
+              (d) => `
+                <label class="ms-option">
+                  <span class="ms-option-left">
+                    <input type="checkbox" data-ms-date="${escapeHtml(d)}" ${state.dashSelectedDates.has(d) ? "checked" : ""} />
+                    <span class="ms-option-label">${escapeHtml(d)}</span>
+                  </span>
+                  <span class="ms-option-count">${formatNumber(dateCounts.get(d))} PO</span>
+                </label>
+              `
+            )
+            .join("")
+        : `<div class="ms-empty">No Create Dates yet</div>`;
+    }
+
+    if (el.dashBuyListMs) {
+      el.dashBuyListMs.innerHTML = buys.length
+        ? buys
+            .map(
+              (b) => `
+                <label class="ms-option">
+                  <span class="ms-option-left">
+                    <input type="checkbox" data-ms-buy="${escapeHtml(b)}" ${state.dashSelectedBuys.has(b) ? "checked" : ""} />
+                    <span class="ms-option-label" title="${escapeHtml(b)}">${escapeHtml(b)}</span>
+                  </span>
+                  <span class="ms-option-count">${formatNumber(buyCounts.get(b) || 0)} PO</span>
+                </label>
+              `
+            )
+            .join("")
+        : `<div class="ms-empty">No Buy Numbers yet</div>`;
+    }
+
+    updateDashMultiSelectLabels(dates.length, buys.length);
+  }
+
+  function updateDashMultiSelectLabels(totalDates, totalBuys) {
+    if (el.dashDateBtnText) {
+      const sel = [...state.dashSelectedDates];
+      if (sel.length === 0) {
+        el.dashDateBtnText.textContent = `All Create Dates (${totalDates ?? el.dashDateList.querySelectorAll("input").length})`;
+        el.dashDateBtn.classList.remove("has-filter");
+      } else if (sel.length === 1) {
+        el.dashDateBtnText.textContent = sel[0];
+        el.dashDateBtn.classList.add("has-filter");
       } else {
-        el.dashDateFilter.value = "ALL";
-        state.dashDateFilter = "ALL";
+        el.dashDateBtnText.textContent = `${sel.length} Dates selected`;
+        el.dashDateBtn.classList.add("has-filter");
       }
     }
-    if (el.dashBuyFilter) {
-      const prev = el.dashBuyFilter.value;
-      el.dashBuyFilter.innerHTML =
-        `<option value="ALL">All Buy Numbers (${buys.length})</option>` +
-        buys.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join("");
-      if (buys.includes(prev)) {
-        el.dashBuyFilter.value = prev;
+    if (el.dashBuyBtnText) {
+      const sel = [...state.dashSelectedBuys];
+      if (sel.length === 0) {
+        el.dashBuyBtnText.textContent = `All Buy Numbers (${totalBuys ?? el.dashBuyListMs.querySelectorAll("input").length})`;
+        el.dashBuyBtn.classList.remove("has-filter");
+      } else if (sel.length === 1) {
+        el.dashBuyBtnText.textContent = sel[0];
+        el.dashBuyBtn.classList.add("has-filter");
       } else {
-        el.dashBuyFilter.value = "ALL";
-        state.dashBuyFilter = "ALL";
+        el.dashBuyBtnText.textContent = `${sel.length} Buy Numbers`;
+        el.dashBuyBtn.classList.add("has-filter");
       }
     }
   }
@@ -1570,19 +1647,17 @@
   }
 
   function renderDashboard() {
-    const buyFilter = state.dashBuyFilter;
-    const dateFilter = state.dashDateFilter;
+    let sourceRows = state.records;
 
-    let sourceRows =
-      buyFilter && buyFilter !== "ALL"
-        ? state.records.filter((r) => String(r.buyNumber || "").trim() === buyFilter)
-        : state.records;
+    if (state.dashSelectedBuys.size > 0) {
+      sourceRows = sourceRows.filter((r) => state.dashSelectedBuys.has(String(r.buyNumber || "").trim()));
+    }
 
-    if (dateFilter && dateFilter !== "ALL") {
+    if (state.dashSelectedDates.size > 0) {
       sourceRows = sourceRows.filter((r) => {
         const plD = isValidDateValue(r.packingListCreateDate) ? String(r.packingListCreateDate).slice(0, 10) : "";
         const ppD = isValidDateValue(r.packplanCreateDate) ? String(r.packplanCreateDate).slice(0, 10) : "";
-        return plD === dateFilter || ppD === dateFilter;
+        return (plD && state.dashSelectedDates.has(plD)) || (ppD && state.dashSelectedDates.has(ppD));
       });
     }
 
@@ -2788,14 +2863,67 @@
     el.viewTabs.forEach((tab) => {
       tab.addEventListener("click", () => switchView(tab.dataset.view));
     });
-    el.dashDateFilter.addEventListener("change", () => {
-      state.dashDateFilter = el.dashDateFilter.value;
+    // Dashboard Multi-Select Checkbox Dropdowns (Create Date & Buy Number)
+    function closeDashMultiPanels() {
+      el.dashDatePanel.hidden = true;
+      el.dashDateBtn.setAttribute("aria-expanded", "false");
+      el.dashBuyPanel.hidden = true;
+      el.dashBuyBtn.setAttribute("aria-expanded", "false");
+    }
+
+    el.dashDateBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = el.dashDatePanel.hidden;
+      closeDashMultiPanels();
+      el.dashDatePanel.hidden = !willOpen;
+      el.dashDateBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+    el.dashBuyBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = el.dashBuyPanel.hidden;
+      closeDashMultiPanels();
+      el.dashBuyPanel.hidden = !willOpen;
+      el.dashBuyBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+    [el.dashDatePanel, el.dashBuyPanel].forEach((panel) => {
+      panel.addEventListener("click", (e) => e.stopPropagation());
+    });
+
+    el.dashDateList.addEventListener("change", (e) => {
+      const val = e.target.dataset.msDate;
+      if (!val) return;
+      if (e.target.checked) state.dashSelectedDates.add(val);
+      else state.dashSelectedDates.delete(val);
+      updateDashMultiSelectLabels();
       renderDashboard();
     });
-    el.dashBuyFilter.addEventListener("change", () => {
-      state.dashBuyFilter = el.dashBuyFilter.value;
+    el.dashBuyListMs.addEventListener("change", (e) => {
+      const val = e.target.dataset.msBuy;
+      if (!val) return;
+      if (e.target.checked) state.dashSelectedBuys.add(val);
+      else state.dashSelectedBuys.delete(val);
+      updateDashMultiSelectLabels();
       renderDashboard();
     });
+
+    document.querySelectorAll("[data-ms-action]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const isAll = btn.dataset.msAction === "all";
+        const isDate = btn.dataset.msTarget === "date";
+        const listEl = isDate ? el.dashDateList : el.dashBuyListMs;
+        const set = isDate ? state.dashSelectedDates : state.dashSelectedBuys;
+        const attr = isDate ? "msDate" : "msBuy";
+        set.clear();
+        listEl.querySelectorAll("input[type='checkbox']").forEach((cb) => {
+          cb.checked = isAll;
+          if (isAll) set.add(cb.dataset[attr]);
+        });
+        updateDashMultiSelectLabels();
+        renderDashboard();
+      });
+    });
+
+    document.addEventListener("click", closeDashMultiPanels);
     el.dashMetricBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         state.dashMetric = btn.dataset.dashMetric;
