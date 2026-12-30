@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="stylesheet" href="styles.css?v=15" />
 </head>
 <body>
   <div class="app-shell">
@@ -366,9 +366,18 @@
           <p class="dash-subtitle" data-i18n="dashSubtitle">Live overview of Packing List &amp; Packplan progress by date, Buy Number, and ShipTo.</p>
         </div>
         <div class="dash-controls">
-          <select id="dashBuyFilter" class="dash-select" aria-label="Filter dashboard by Buy Number">
-            <option value="ALL">All Buy Numbers</option>
-          </select>
+          <div class="dash-filter-pair">
+            <label for="dashDateFilter" class="dash-inline-label" data-i18n="lblCreateDate">Create Date</label>
+            <select id="dashDateFilter" class="dash-select" aria-label="Filter dashboard by Create Date">
+              <option value="ALL">All Create Dates</option>
+            </select>
+          </div>
+          <div class="dash-filter-pair">
+            <label for="dashBuyFilter" class="dash-inline-label" data-i18n="lblBuyNumber">Buy Number</label>
+            <select id="dashBuyFilter" class="dash-select" aria-label="Filter dashboard by Buy Number">
+              <option value="ALL">All Buy Numbers</option>
+            </select>
+          </div>
           <div class="lang-switch" role="group" aria-label="Chart metric">
             <button type="button" class="lang-btn active" data-dash-metric="po" id="dashMetricPoBtn">PO+PoItem</button>
             <button type="button" class="lang-btn" data-dash-metric="qty" id="dashMetricQtyBtn">Qty</button>
@@ -543,7 +552,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="importer.js?v=14"></script>
-  <script src="app.js?v=14"></script>
+  <script src="importer.js?v=15"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>

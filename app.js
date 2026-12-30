@@ -43,6 +43,7 @@
     resetDemo: { en: "Reset Sample", km: "កំណត់គំរូឡើងវិញ", both: "Reset Sample" },
     lblPo: { en: "PO Number", km: "PO Number", both: "PO Number" },
     lblBuyNumber: { en: "Buy Number", km: "Buy Number", both: "Buy Number" },
+    lblCreateDate: { en: "Create Date", km: "ថ្ងៃបង្កើត", both: "Create Date" },
     phBuyNumber: { en: "Buy Number", km: "Buy Number", both: "Buy Number" },
     lblStyle: { en: "Style", km: "Style", both: "Style" },
     tabTable: { en: "Data Table", km: "តារាងទិន្នន័យ", both: "Data Table · តារាងទិន្នន័យ" },
@@ -498,6 +499,7 @@
     },
     activeView: "table", // "table" | "dashboard"
     dashMetric: "po", // "po" (primary) | "qty"
+    dashDateFilter: "ALL",
     dashBuyFilter: "ALL",
     colFilters: {},
     sortKey: "deliveryDate",
@@ -573,6 +575,7 @@
     tableKpiSection: document.getElementById("tableKpiSection"),
     tableMainCard: document.getElementById("tableMainCard"),
     dashboardView: document.getElementById("dashboardView"),
+    dashDateFilter: document.getElementById("dashDateFilter"),
     dashBuyFilter: document.getElementById("dashBuyFilter"),
     dashMetricBtns: document.querySelectorAll("[data-dash-metric]"),
     dashKpiGrid: document.getElementById("dashKpiGrid"),
@@ -844,6 +847,24 @@
     const buys = [...new Set(state.records.map((r) => String(r.buyNumber || "").trim()).filter(Boolean))].sort();
     if (el.buyNumberList) {
       el.buyNumberList.innerHTML = buys.slice(0, 500).map((b) => `<option value="${escapeHtml(b)}"></option>`).join("");
+    }
+    if (el.dashDateFilter) {
+      const prevDate = el.dashDateFilter.value;
+      const dateSet = new Set();
+      state.records.forEach((r) => {
+        if (isValidDateValue(r.packingListCreateDate)) dateSet.add(String(r.packingListCreateDate).slice(0, 10));
+        if (isValidDateValue(r.packplanCreateDate)) dateSet.add(String(r.packplanCreateDate).slice(0, 10));
+      });
+      const dates = [...dateSet].sort((a, b) => b.localeCompare(a));
+      el.dashDateFilter.innerHTML =
+        `<option value="ALL">All Create Dates (${dates.length})</option>` +
+        dates.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("");
+      if (dates.includes(prevDate)) {
+        el.dashDateFilter.value = prevDate;
+      } else {
+        el.dashDateFilter.value = "ALL";
+        state.dashDateFilter = "ALL";
+      }
     }
     if (el.dashBuyFilter) {
       const prev = el.dashBuyFilter.value;
@@ -1550,10 +1571,20 @@
 
   function renderDashboard() {
     const buyFilter = state.dashBuyFilter;
-    const sourceRows =
+    const dateFilter = state.dashDateFilter;
+
+    let sourceRows =
       buyFilter && buyFilter !== "ALL"
         ? state.records.filter((r) => String(r.buyNumber || "").trim() === buyFilter)
         : state.records;
+
+    if (dateFilter && dateFilter !== "ALL") {
+      sourceRows = sourceRows.filter((r) => {
+        const plD = isValidDateValue(r.packingListCreateDate) ? String(r.packingListCreateDate).slice(0, 10) : "";
+        const ppD = isValidDateValue(r.packplanCreateDate) ? String(r.packplanCreateDate).slice(0, 10) : "";
+        return plD === dateFilter || ppD === dateFilter;
+      });
+    }
 
     // Aggregate per PO Number + PoItem for accurate order progress
     const poGroups = new Map();
@@ -1693,7 +1724,7 @@
       </div>
     `;
 
-    // 2. Daily Completion SVG Bar Chart
+    // 2. Daily Completion SVG Bar Chart (with date & value labels right above each colored bar)
     const dailyList = [...dailyMap.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-14);
     const byQty = state.dashMetric === "qty";
     if (dailyList.length === 0) {
@@ -1701,15 +1732,15 @@
     } else {
       const maxVal = Math.max(1, ...dailyList.map((d) => Math.max(byQty ? d.plQty : d.plPo, byQty ? d.ppQty : d.ppPo)));
       const padL = 52;
-      const padR = 16;
-      const padT = 18;
-      const padB = 42;
-      const plotW = Math.max(320, dailyList.length * 58);
-      const plotH = 170;
+      const padR = 20;
+      const padT = 44; // generous top headroom for date + value labels above bars
+      const padB = 34;
+      const plotW = Math.max(320, dailyList.length * 74);
+      const plotH = 152;
       const svgW = padL + plotW + padR;
       const svgH = padT + plotH + padB;
       const groupW = plotW / dailyList.length;
-      const barW = Math.max(10, Math.min(20, groupW * 0.34));
+      const barW = Math.max(14, Math.min(24, groupW * 0.34));
 
       const gridLines = [0, 0.25, 0.5, 0.75, 1]
         .map((ratio) => {
@@ -1729,15 +1760,35 @@
           const v2 = byQty ? d.ppQty : d.ppPo;
           const h1 = (v1 / maxVal) * plotH;
           const h2 = (v2 / maxVal) * plotH;
+          const y1 = padT + plotH - h1;
+          const y2 = padT + plotH - h2;
+          const b1Cx = cx - barW / 2 - 2;
+          const b2Cx = cx + barW / 2 + 2;
           const shortDate = d.date.slice(5);
+          const topY = Math.min(v1 > 0 ? y1 : padT + plotH, v2 > 0 ? y2 : padT + plotH);
+
+          // Date badge placed cleanly above the colored bar(s)
+          const dateAboveLabel = `
+            <text x="${v1 > 0 && v2 === 0 ? b1Cx : v2 > 0 && v1 === 0 ? b2Cx : cx}" y="${topY - 21}" text-anchor="middle" font-size="10" font-weight="600" fill="var(--text-muted)">${escapeHtml(d.date)}</text>
+          `;
+          const val1Label = v1 > 0
+            ? `<text x="${b1Cx}" y="${y1 - 6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">${formatNumber(v1)}</text>`
+            : "";
+          const val2Label = v2 > 0
+            ? `<text x="${b2Cx}" y="${y2 - 6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563eb">${formatNumber(v2)}</text>`
+            : "";
+
           return `
             <g>
-              <rect x="${cx - barW - 2}" y="${padT + plotH - h1}" width="${barW}" height="${Math.max(0, h1)}" rx="3" fill="#10b981">
+              <rect x="${cx - barW - 2}" y="${y1}" width="${barW}" height="${Math.max(0, h1)}" rx="3" fill="#10b981">
                 <title>${escapeHtml(d.date)} · Packing List: ${formatNumber(d.plPo)} PO+PoItem, ${formatNumber(d.plQty)} Qty</title>
               </rect>
-              <rect x="${cx + 2}" y="${padT + plotH - h2}" width="${barW}" height="${Math.max(0, h2)}" rx="3" fill="#3b82f6">
+              <rect x="${cx + 2}" y="${y2}" width="${barW}" height="${Math.max(0, h2)}" rx="3" fill="#3b82f6">
                 <title>${escapeHtml(d.date)} · Packplan: ${formatNumber(d.ppPo)} PO+PoItem, ${formatNumber(d.ppQty)} Qty</title>
               </rect>
+              ${val1Label}
+              ${val2Label}
+              ${dateAboveLabel}
               <text x="${cx}" y="${padT + plotH + 17}" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">${escapeHtml(shortDate)}</text>
             </g>
           `;
@@ -2736,6 +2787,10 @@
     // View tabs & Dashboard controls
     el.viewTabs.forEach((tab) => {
       tab.addEventListener("click", () => switchView(tab.dataset.view));
+    });
+    el.dashDateFilter.addEventListener("change", () => {
+      state.dashDateFilter = el.dashDateFilter.value;
+      renderDashboard();
     });
     el.dashBuyFilter.addEventListener("change", () => {
       state.dashBuyFilter = el.dashBuyFilter.value;
