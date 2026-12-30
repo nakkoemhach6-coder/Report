@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
 </head>
 <body>
   <div class="app-shell">
@@ -72,8 +72,28 @@
       </div>
     </header>
 
+    <!-- View Switcher Tabs -->
+    <nav class="view-tabs" role="tablist" aria-label="Workspace view">
+      <button type="button" class="view-tab active" data-view="table" role="tab" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+          <path d="M3 9h18M3 15h18M9 9v12"></path>
+        </svg>
+        <span data-i18n="tabTable">Data Table</span>
+      </button>
+      <button type="button" class="view-tab" data-view="dashboard" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 3v18h18" stroke-linecap="round"></path>
+          <rect x="7" y="12" width="3" height="6" rx="0.5"></rect>
+          <rect x="12" y="7" width="3" height="11" rx="0.5"></rect>
+          <rect x="17" y="10" width="3" height="8" rx="0.5"></rect>
+        </svg>
+        <span data-i18n="tabDashboard">Dashboard</span>
+      </button>
+    </nav>
+
     <!-- KPI Summary Strip -->
-    <section class="kpi-grid" aria-label="Summary metrics">
+    <section class="kpi-grid" id="tableKpiSection" aria-label="Summary metrics">
       <div class="kpi-card" id="kpiTotalCard" title="Click to show all records">
         <div class="kpi-icon kpi-blue">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -136,7 +156,7 @@
     </section>
 
     <!-- Main Filter & Table Card -->
-    <main class="main-card">
+    <main class="main-card" id="tableMainCard">
       <!-- Search / Filter Section -->
       <section class="filter-section" aria-label="Search and filter controls">
         <div class="filter-header">
@@ -187,6 +207,12 @@
               </svg>
               <input type="text" id="filterPo" placeholder="PO Number" data-i18n-placeholder="phPo" />
             </div>
+          </div>
+
+          <div class="field">
+            <label for="filterBuyNumber" class="field-label" data-i18n="lblBuyNumber">Buy Number</label>
+            <input type="text" id="filterBuyNumber" list="buyNumberList" placeholder="Buy Number" data-i18n-placeholder="phBuyNumber" />
+            <datalist id="buyNumberList"></datalist>
           </div>
 
           <div class="field">
@@ -254,12 +280,12 @@
               </svg>
               <span data-i18n="printBtn">Print</span>
             </button>
-            <button type="button" class="btn btn-secondary btn-sm" id="clearPackplanBtn" title="Clear all Packplan NO and Packplan Create Date values only">
+            <button type="button" class="btn btn-warning-outline btn-sm" id="clearPackplanBtn" disabled title="Select row(s) or Select All first to clear Packplan NO &amp; Packplan Create Date">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.8 2.4c.8-.8 2-.8 2.8 0l5 5c.8.8.8 2 0 2.8L12 20" stroke-linecap="round" stroke-linejoin="round"></path>
                 <path d="m6 11 7 7" stroke-linecap="round"></path>
               </svg>
-              <span data-i18n="clearPackplanBtn">Clear Packplan</span>
+              <span id="clearPackplanLabel">Clear Packplan (0)</span>
             </button>
             <button type="button" class="btn btn-warning-outline btn-sm" id="clearPackingListBtn" disabled title="Select row(s) or Select All first to clear Packing No &amp; Packing List Create Date">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -331,6 +357,79 @@
         </div>
       </footer>
     </main>
+
+    <!-- Dashboard View -->
+    <section class="dashboard-view" id="dashboardView" hidden aria-label="Production Dashboard">
+      <div class="dash-toolbar">
+        <div>
+          <h2 class="dash-title" data-i18n="dashTitle">Daily Production Dashboard</h2>
+          <p class="dash-subtitle" data-i18n="dashSubtitle">Live overview of Packing List &amp; Packplan progress by date, Buy Number, and ShipTo.</p>
+        </div>
+        <div class="dash-controls">
+          <select id="dashBuyFilter" class="dash-select" aria-label="Filter dashboard by Buy Number">
+            <option value="ALL">All Buy Numbers</option>
+          </select>
+          <div class="lang-switch" role="group" aria-label="Chart metric">
+            <button type="button" class="lang-btn active" data-dash-metric="qty" id="dashMetricQtyBtn">Qty</button>
+            <button type="button" class="lang-btn" data-dash-metric="po" id="dashMetricPoBtn">PO+PoItem</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-kpi-grid" id="dashKpiGrid"></div>
+
+      <div class="dash-row-main">
+        <div class="dash-card dash-card-wide">
+          <div class="dash-card-header">
+            <h3 data-i18n="dashDailyChart">Daily Completion (Packing List vs Packplan)</h3>
+            <div class="dash-legend">
+              <span><i class="legend-dot dot-packing"></i> Packing List</span>
+              <span><i class="legend-dot dot-packplan"></i> Packplan</span>
+            </div>
+          </div>
+          <div class="dash-chart-wrap" id="dashDailyChart"></div>
+        </div>
+
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <h3 data-i18n="dashCompletionRate">Completion Rate</h3>
+          </div>
+          <div class="dash-donuts" id="dashDonuts"></div>
+        </div>
+      </div>
+
+      <div class="dash-row-split">
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <h3 data-i18n="dashBuyProgress">Top Buy Numbers (click to filter table)</h3>
+          </div>
+          <div class="dash-bars-list" id="dashBuyList"></div>
+        </div>
+
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <h3 data-i18n="dashDailyTable">Recent Daily Summary (click date to filter)</h3>
+          </div>
+          <div class="dash-table-wrap" id="dashDailyTable"></div>
+        </div>
+      </div>
+
+      <div class="dash-row-split">
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <h3 data-i18n="dashShipTo">Top ShipTo Destinations</h3>
+          </div>
+          <div class="dash-bars-list" id="dashShipToList"></div>
+        </div>
+
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <h3 data-i18n="dashSeason">Season Summary</h3>
+          </div>
+          <div class="dash-bars-list" id="dashSeasonList"></div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <!-- Add / Edit Record Modal -->
@@ -444,7 +543,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="importer.js?v=12"></script>
-  <script src="app.js?v=12"></script>
+  <script src="importer.js?v=13"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

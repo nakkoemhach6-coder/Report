@@ -42,7 +42,35 @@
     showAll: { en: "Show all", km: "បង្ហាញទាំងអស់", both: "Show all" },
     resetDemo: { en: "Reset Sample", km: "កំណត់គំរូឡើងវិញ", both: "Reset Sample" },
     lblPo: { en: "PO Number", km: "PO Number", both: "PO Number" },
+    lblBuyNumber: { en: "Buy Number", km: "Buy Number", both: "Buy Number" },
+    phBuyNumber: { en: "Buy Number", km: "Buy Number", both: "Buy Number" },
     lblStyle: { en: "Style", km: "Style", both: "Style" },
+    tabTable: { en: "Data Table", km: "តារាងទិន្នន័យ", both: "Data Table · តារាងទិន្នន័យ" },
+    tabDashboard: { en: "Dashboard", km: "ផ្ទាំងសង្ខេប", both: "Dashboard · ផ្ទាំងសង្ខេប" },
+    dashTitle: { en: "Daily Production Dashboard", km: "ផ្ទាំងសង្ខេបផលិតកម្មប្រចាំថ្ងៃ", both: "Daily Production Dashboard" },
+    dashSubtitle: {
+      en: "Live overview of Packing List & Packplan progress by date, Buy Number, and ShipTo.",
+      km: "ទិដ្ឋភាពសង្ខេបនៃវឌ្ឍនភាព Packing List & Packplan តាមថ្ងៃ, Buy Number និង ShipTo។",
+      both: "Live overview of Packing List & Packplan progress by date, Buy Number, and ShipTo.",
+    },
+    dashDailyChart: {
+      en: "Daily Completion (Packing List vs Packplan)",
+      km: "លទ្ធផលប្រចាំថ្ងៃ (Packing List ធៀបនឹង Packplan)",
+      both: "Daily Completion (Packing List vs Packplan)",
+    },
+    dashCompletionRate: { en: "Completion Rate", km: "ភាគរយសម្រេចបាន", both: "Completion Rate" },
+    dashBuyProgress: {
+      en: "Top Buy Numbers (click to filter table)",
+      km: "Buy Number ធំៗ (ចុចដើម្បីមើលក្នុងតារាង)",
+      both: "Top Buy Numbers (click to filter table)",
+    },
+    dashDailyTable: {
+      en: "Recent Daily Summary (click date to filter)",
+      km: "សង្ខេបប្រចាំថ្ងៃថ្មីៗ (ចុចថ្ងៃដើម្បីមើល)",
+      both: "Recent Daily Summary (click date to filter)",
+    },
+    dashShipTo: { en: "Top ShipTo Destinations", km: "គោលដៅ ShipTo សំខាន់ៗ", both: "Top ShipTo Destinations" },
+    dashSeason: { en: "Season Summary", km: "សង្ខេបតាម Season", both: "Season Summary" },
     lblJobNo: { en: "JobNo", km: "JobNo", both: "JobNo" },
     phJobNo: { en: "JobNo", km: "JobNo", both: "JobNo" },
     lblPackingDate: { en: "Packing List Create Date", km: "ថ្ងៃបង្កើត Packing List", both: "Packing List Create Date" },
@@ -461,12 +489,16 @@
     expandedGroups: new Set(),
     topFilters: {
       po: "",
+      buyNumber: "",
       style: "",
       jobNo: "",
       packingDate: "",
       packplanDate: "",
       abnormal: "ALL",
     },
+    activeView: "table", // "table" | "dashboard"
+    dashMetric: "qty", // "qty" | "po"
+    dashBuyFilter: "ALL",
     colFilters: {},
     sortKey: "deliveryDate",
     sortDir: "desc",
@@ -520,6 +552,8 @@
     resetSampleBtn: document.getElementById("resetSampleBtn"),
     topFilterForm: document.getElementById("topFilterForm"),
     filterPo: document.getElementById("filterPo"),
+    filterBuyNumber: document.getElementById("filterBuyNumber"),
+    buyNumberList: document.getElementById("buyNumberList"),
     filterStyle: document.getElementById("filterStyle"),
     filterJobNo: document.getElementById("filterJobNo"),
     jobNoList: document.getElementById("jobNoList"),
@@ -532,8 +566,22 @@
     exportCsvBtn: document.getElementById("exportCsvBtn"),
     printBtn: document.getElementById("printBtn"),
     clearPackplanBtn: document.getElementById("clearPackplanBtn"),
+    clearPackplanLabel: document.getElementById("clearPackplanLabel"),
     clearPackingListBtn: document.getElementById("clearPackingListBtn"),
     clearPackingListLabel: document.getElementById("clearPackingListLabel"),
+    viewTabs: document.querySelectorAll(".view-tab"),
+    tableKpiSection: document.getElementById("tableKpiSection"),
+    tableMainCard: document.getElementById("tableMainCard"),
+    dashboardView: document.getElementById("dashboardView"),
+    dashBuyFilter: document.getElementById("dashBuyFilter"),
+    dashMetricBtns: document.querySelectorAll("[data-dash-metric]"),
+    dashKpiGrid: document.getElementById("dashKpiGrid"),
+    dashDailyChart: document.getElementById("dashDailyChart"),
+    dashDonuts: document.getElementById("dashDonuts"),
+    dashBuyList: document.getElementById("dashBuyList"),
+    dashDailyTable: document.getElementById("dashDailyTable"),
+    dashShipToList: document.getElementById("dashShipToList"),
+    dashSeasonList: document.getElementById("dashSeasonList"),
     deleteSelectedBtn: document.getElementById("deleteSelectedBtn"),
     deleteSelectedLabel: document.getElementById("deleteSelectedLabel"),
     groupByPoItemToggle: document.getElementById("groupByPoItemToggle"),
@@ -787,11 +835,28 @@
   }
 
   // ---------------------------------------------------------------------------
-  // JobNo Autocomplete Options (dynamic from loaded records)
+  // JobNo & Buy Number Autocomplete Options (dynamic from loaded records)
   // ---------------------------------------------------------------------------
   function refreshJobNoOptions() {
     const jobs = [...new Set(state.records.map((r) => String(r.jobNo || "").trim()).filter(Boolean))].sort();
     el.jobNoList.innerHTML = jobs.slice(0, 500).map((j) => `<option value="${escapeHtml(j)}"></option>`).join("");
+
+    const buys = [...new Set(state.records.map((r) => String(r.buyNumber || "").trim()).filter(Boolean))].sort();
+    if (el.buyNumberList) {
+      el.buyNumberList.innerHTML = buys.slice(0, 500).map((b) => `<option value="${escapeHtml(b)}"></option>`).join("");
+    }
+    if (el.dashBuyFilter) {
+      const prev = el.dashBuyFilter.value;
+      el.dashBuyFilter.innerHTML =
+        `<option value="ALL">All Buy Numbers (${buys.length})</option>` +
+        buys.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join("");
+      if (buys.includes(prev)) {
+        el.dashBuyFilter.value = prev;
+      } else {
+        el.dashBuyFilter.value = "ALL";
+        state.dashBuyFilter = "ALL";
+      }
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -800,6 +865,7 @@
   function syncTopFiltersFromInputs() {
     state.topFilters = {
       po: el.filterPo.value.trim(),
+      buyNumber: el.filterBuyNumber.value.trim(),
       style: el.filterStyle.value.trim(),
       jobNo: el.filterJobNo.value.trim(),
       packingDate: el.filterPackingDate.value,
@@ -868,12 +934,14 @@
   function computeFiltered() {
     const tf = state.topFilters;
     const poNeedle = tf.po.toLowerCase();
+    const buyNeedle = tf.buyNumber.toLowerCase();
     const styleNeedle = tf.style.toLowerCase();
     const jobNeedle = tf.jobNo.toLowerCase();
 
     // 1. Apply top filters to raw rows first (accurate daily create-date sums)
     const rawMatched = state.records.filter((row) => {
       if (poNeedle && !String(row.poNumber || "").toLowerCase().includes(poNeedle)) return false;
+      if (buyNeedle && !String(row.buyNumber || "").toLowerCase().includes(buyNeedle)) return false;
       if (styleNeedle && !String(row.style || "").toLowerCase().includes(styleNeedle)) return false;
       if (jobNeedle && !String(row.jobNo || "").toLowerCase().includes(jobNeedle)) return false;
 
@@ -1390,6 +1458,7 @@
     const chips = [];
     const tf = state.topFilters;
     if (tf.po) chips.push({ label: `PO Number: ${tf.po}`, clear: () => { el.filterPo.value = ""; } });
+    if (tf.buyNumber) chips.push({ label: `Buy Number: ${tf.buyNumber}`, clear: () => { el.filterBuyNumber.value = ""; } });
     if (tf.style) chips.push({ label: `Style: ${tf.style}`, clear: () => { el.filterStyle.value = ""; } });
     if (tf.jobNo) chips.push({ label: `JobNo: ${tf.jobNo}`, clear: () => { el.filterJobNo.value = ""; } });
     if (tf.packingDate) chips.push({ label: `Packing List Create Date: ${tf.packingDate}`, clear: () => { el.filterPackingDate.value = ""; } });
@@ -1441,9 +1510,338 @@
     const count = state.selectedIds.size;
     el.deleteSelectedBtn.hidden = count === 0;
     el.deleteSelectedLabel.textContent = `Delete (${count})`;
-    // Clear Packing List strictly requires selecting row(s) or Select All
+    // Both Clear Packplan and Clear Packing List strictly require selecting row(s) or Select All
+    el.clearPackplanBtn.disabled = count === 0;
+    el.clearPackplanLabel.textContent = `Clear Packplan (${count})`;
     el.clearPackingListBtn.disabled = count === 0;
     el.clearPackingListLabel.textContent = `Clear Packing List (${count})`;
+  }
+
+  function switchView(view) {
+    state.activeView = view === "dashboard" ? "dashboard" : "table";
+    el.viewTabs.forEach((tab) => {
+      const isActive = tab.dataset.view === state.activeView;
+      tab.classList.toggle("active", isActive);
+      tab.setAttribute("aria-selected", String(isActive));
+    });
+    const showDash = state.activeView === "dashboard";
+    el.tableKpiSection.hidden = showDash;
+    el.tableMainCard.hidden = showDash;
+    el.dashboardView.hidden = !showDash;
+    if (showDash) renderDashboard();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Offline Interactive Dashboard (SVG Bar Charts, Donuts, Breakdowns)
+  // ---------------------------------------------------------------------------
+  function buildDonutSvg(pct, color) {
+    const r = 46;
+    const circ = 2 * Math.PI * r;
+    const clamped = Math.max(0, Math.min(100, pct));
+    const dash = (clamped / 100) * circ;
+    return `
+      <svg viewBox="0 0 118 118" aria-hidden="true">
+        <circle cx="59" cy="59" r="${r}" fill="none" stroke="var(--border)" stroke-width="12" />
+        <circle cx="59" cy="59" r="${r}" fill="none" stroke="${color}" stroke-width="12"
+          stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" />
+      </svg>
+    `;
+  }
+
+  function renderDashboard() {
+    const buyFilter = state.dashBuyFilter;
+    const sourceRows =
+      buyFilter && buyFilter !== "ALL"
+        ? state.records.filter((r) => String(r.buyNumber || "").trim() === buyFilter)
+        : state.records;
+
+    // Aggregate per PO Number + PoItem for accurate order progress
+    const poGroups = new Map();
+    let totalQty = 0;
+    let abnormalRaw = 0;
+    sourceRows.forEach((r) => {
+      totalQty += Number(r.qty) || 0;
+      if (isAbnormal(r)) abnormalRaw++;
+      const key = getPoItemKey(r) || `row_${r.id}`;
+      let g = poGroups.get(key);
+      if (!g) {
+        g = {
+          qty: 0,
+          hasPl: false,
+          hasPp: false,
+          plDate: "",
+          ppDate: "",
+          buyNumber: String(r.buyNumber || "").trim() || "(Blank)",
+          shipTo: String(r.shipTo || "").trim() || "(Blank)",
+          season: String(r.season || "").trim() || "(Blank)",
+        };
+        poGroups.set(key, g);
+      }
+      g.qty += Number(r.qty) || 0;
+      if (isValidDocNo(r.packingNo)) g.hasPl = true;
+      if (isValidDocNo(r.packplanNo)) g.hasPp = true;
+      if (isValidDateValue(r.packingListCreateDate) && (!g.plDate || r.packingListCreateDate < g.plDate)) {
+        g.plDate = String(r.packingListCreateDate).slice(0, 10);
+      }
+      if (isValidDateValue(r.packplanCreateDate) && (!g.ppDate || r.packplanCreateDate < g.ppDate)) {
+        g.ppDate = String(r.packplanCreateDate).slice(0, 10);
+      }
+    });
+
+    const totalPo = poGroups.size;
+    let plDonePo = 0;
+    let ppDonePo = 0;
+    let plDoneQty = 0;
+    let ppDoneQty = 0;
+    const dailyMap = new Map();
+    const buyMap = new Map();
+    const shipMap = new Map();
+    const seasonMap = new Map();
+
+    poGroups.forEach((g) => {
+      if (g.hasPl) {
+        plDonePo++;
+        plDoneQty += g.qty;
+      }
+      if (g.hasPp) {
+        ppDonePo++;
+        ppDoneQty += g.qty;
+      }
+
+      if (g.plDate) {
+        const d = dailyMap.get(g.plDate) || { date: g.plDate, plPo: 0, plQty: 0, ppPo: 0, ppQty: 0 };
+        d.plPo++;
+        d.plQty += g.qty;
+        dailyMap.set(g.plDate, d);
+      }
+      if (g.ppDate) {
+        const d = dailyMap.get(g.ppDate) || { date: g.ppDate, plPo: 0, plQty: 0, ppPo: 0, ppQty: 0 };
+        d.ppPo++;
+        d.ppQty += g.qty;
+        dailyMap.set(g.ppDate, d);
+      }
+
+      const b = buyMap.get(g.buyNumber) || { name: g.buyNumber, totalQty: 0, totalPo: 0, plQty: 0, ppQty: 0 };
+      b.totalQty += g.qty;
+      b.totalPo++;
+      if (g.hasPl) b.plQty += g.qty;
+      if (g.hasPp) b.ppQty += g.qty;
+      buyMap.set(g.buyNumber, b);
+
+      const s = shipMap.get(g.shipTo) || { name: g.shipTo, totalQty: 0, totalPo: 0, plQty: 0, ppQty: 0 };
+      s.totalQty += g.qty;
+      s.totalPo++;
+      if (g.hasPl) s.plQty += g.qty;
+      if (g.hasPp) s.ppQty += g.qty;
+      shipMap.set(g.shipTo, s);
+
+      const sn = seasonMap.get(g.season) || { name: g.season, totalQty: 0, totalPo: 0, plQty: 0, ppQty: 0 };
+      sn.totalQty += g.qty;
+      sn.totalPo++;
+      if (g.hasPl) sn.plQty += g.qty;
+      if (g.hasPp) sn.ppQty += g.qty;
+      seasonMap.set(g.season, sn);
+    });
+
+    const pct = (part, whole) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
+    const plQtyPct = pct(plDoneQty, totalQty);
+    const ppQtyPct = pct(ppDoneQty, totalQty);
+    const plPoPct = pct(plDonePo, totalPo);
+    const ppPoPct = pct(ppDonePo, totalPo);
+
+    // 1. Dashboard KPI Cards
+    el.dashKpiGrid.innerHTML = `
+      <div class="dash-kpi">
+        <div class="dash-kpi-top">
+          <span class="dash-kpi-label">Total Orders · សរុប</span>
+          <span class="dash-kpi-badge pill-blue">${formatNumber(totalPo)} PO+Item</span>
+        </div>
+        <div class="dash-kpi-num">${formatNumber(totalQty)}</div>
+        <div class="dash-kpi-sub">Total Qty · ${formatNumber(sourceRows.length)} raw rows</div>
+      </div>
+
+      <div class="dash-kpi">
+        <div class="dash-kpi-top">
+          <span class="dash-kpi-label">Packing List Done</span>
+          <span class="dash-kpi-badge pill-in">${plQtyPct}%</span>
+        </div>
+        <div class="dash-kpi-num" style="color:var(--emerald);">${formatNumber(plDoneQty)}</div>
+        <div class="dash-progress-track"><div class="dash-progress-fill fill-packing" style="width:${plQtyPct}%"></div></div>
+        <div class="dash-kpi-sub">${formatNumber(plDonePo)} / ${formatNumber(totalPo)} PO+PoItem completed</div>
+      </div>
+
+      <div class="dash-kpi">
+        <div class="dash-kpi-top">
+          <span class="dash-kpi-label">Packplan Done</span>
+          <span class="dash-kpi-badge pill-blue">${ppQtyPct}%</span>
+        </div>
+        <div class="dash-kpi-num" style="color:var(--primary);">${formatNumber(ppDoneQty)}</div>
+        <div class="dash-progress-track"><div class="dash-progress-fill fill-packplan" style="width:${ppQtyPct}%"></div></div>
+        <div class="dash-kpi-sub">${formatNumber(ppDonePo)} / ${formatNumber(totalPo)} PO+PoItem completed</div>
+      </div>
+
+      <div class="dash-kpi">
+        <div class="dash-kpi-top">
+          <span class="dash-kpi-label">Pending · នៅសល់</span>
+          <span class="dash-kpi-badge" style="background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border);">${formatNumber(abnormalRaw)} abnormal</span>
+        </div>
+        <div class="dash-kpi-num" style="color:var(--amber);">${formatNumber(Math.max(0, totalPo - plDonePo))}</div>
+        <div class="dash-kpi-sub">No Packing: ${formatNumber(Math.max(0, totalPo - plDonePo))} · No Packplan: ${formatNumber(Math.max(0, totalPo - ppDonePo))}</div>
+      </div>
+    `;
+
+    // 2. Daily Completion SVG Bar Chart
+    const dailyList = [...dailyMap.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-14);
+    const byQty = state.dashMetric === "qty";
+    if (dailyList.length === 0) {
+      el.dashDailyChart.innerHTML = `<div class="dash-empty">No Packing List or Packplan Create Dates recorded yet. Upload via <strong>Import Packing / Packplan</strong> to see daily trends.</div>`;
+    } else {
+      const maxVal = Math.max(1, ...dailyList.map((d) => Math.max(byQty ? d.plQty : d.plPo, byQty ? d.ppQty : d.ppPo)));
+      const padL = 52;
+      const padR = 16;
+      const padT = 18;
+      const padB = 42;
+      const plotW = Math.max(320, dailyList.length * 58);
+      const plotH = 170;
+      const svgW = padL + plotW + padR;
+      const svgH = padT + plotH + padB;
+      const groupW = plotW / dailyList.length;
+      const barW = Math.max(10, Math.min(20, groupW * 0.34));
+
+      const gridLines = [0, 0.25, 0.5, 0.75, 1]
+        .map((ratio) => {
+          const y = padT + plotH - plotH * ratio;
+          const label = formatNumber(Math.round(maxVal * ratio));
+          return `
+            <line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="${ratio === 0 ? "" : "3 3"}" />
+            <text x="${padL - 7}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="var(--text-muted)">${label}</text>
+          `;
+        })
+        .join("");
+
+      const bars = dailyList
+        .map((d, idx) => {
+          const cx = padL + idx * groupW + groupW / 2;
+          const v1 = byQty ? d.plQty : d.plPo;
+          const v2 = byQty ? d.ppQty : d.ppPo;
+          const h1 = (v1 / maxVal) * plotH;
+          const h2 = (v2 / maxVal) * plotH;
+          const shortDate = d.date.slice(5);
+          return `
+            <g>
+              <rect x="${cx - barW - 2}" y="${padT + plotH - h1}" width="${barW}" height="${Math.max(0, h1)}" rx="3" fill="#10b981">
+                <title>${escapeHtml(d.date)} · Packing List: ${formatNumber(d.plPo)} PO+PoItem, ${formatNumber(d.plQty)} Qty</title>
+              </rect>
+              <rect x="${cx + 2}" y="${padT + plotH - h2}" width="${barW}" height="${Math.max(0, h2)}" rx="3" fill="#3b82f6">
+                <title>${escapeHtml(d.date)} · Packplan: ${formatNumber(d.ppPo)} PO+PoItem, ${formatNumber(d.ppQty)} Qty</title>
+              </rect>
+              <text x="${cx}" y="${padT + plotH + 17}" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">${escapeHtml(shortDate)}</text>
+            </g>
+          `;
+        })
+        .join("");
+
+      el.dashDailyChart.innerHTML = `<svg class="dash-svg-chart" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="xMidYMid meet">${gridLines}${bars}</svg>`;
+    }
+
+    // 3. Completion Rate Donuts
+    el.dashDonuts.innerHTML = `
+      <div class="donut-box">
+        <div class="donut-ring">
+          ${buildDonutSvg(byQty ? plQtyPct : plPoPct, "#10b981")}
+          <div class="donut-center">
+            <span class="donut-pct" style="color:var(--emerald);">${byQty ? plQtyPct : plPoPct}%</span>
+            <span class="donut-lbl">Packing</span>
+          </div>
+        </div>
+        <div class="donut-caption">
+          <strong>Packing List</strong>
+          <span>${byQty ? `${formatNumber(plDoneQty)} / ${formatNumber(totalQty)} Qty` : `${formatNumber(plDonePo)} / ${formatNumber(totalPo)} PO`}</span>
+        </div>
+      </div>
+      <div class="donut-box">
+        <div class="donut-ring">
+          ${buildDonutSvg(byQty ? ppQtyPct : ppPoPct, "#3b82f6")}
+          <div class="donut-center">
+            <span class="donut-pct" style="color:var(--primary);">${byQty ? ppQtyPct : ppPoPct}%</span>
+            <span class="donut-lbl">Packplan</span>
+          </div>
+        </div>
+        <div class="donut-caption">
+          <strong>Packplan</strong>
+          <span>${byQty ? `${formatNumber(ppDoneQty)} / ${formatNumber(totalQty)} Qty` : `${formatNumber(ppDonePo)} / ${formatNumber(totalPo)} PO`}</span>
+        </div>
+      </div>
+    `;
+
+    // 4. Breakdown Lists (Buy Number, ShipTo, Season)
+    function renderBreakdownList(container, itemsMap, clickAttr) {
+      const sorted = [...itemsMap.values()].sort((a, b) => b.totalQty - a.totalQty).slice(0, 8);
+      if (sorted.length === 0) {
+        container.innerHTML = `<div class="dash-empty">No data available.</div>`;
+        return;
+      }
+      container.innerHTML = sorted
+        .map((item) => {
+          const plP = pct(item.plQty, item.totalQty);
+          const ppP = pct(item.ppQty, item.totalQty);
+          const canClick = clickAttr && item.name !== "(Blank)";
+          return `
+            <div class="dash-bar-item${canClick ? " clickable" : ""}" ${canClick ? `data-${clickAttr}="${escapeHtml(item.name)}"` : ""}>
+              <div class="dash-bar-top">
+                <span class="dash-bar-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
+                <span class="dash-bar-val">${formatNumber(item.totalQty)} Qty · ${formatNumber(item.totalPo)} PO · PL ${plP}% / PP ${ppP}%</span>
+              </div>
+              <div class="dash-dual-bar">
+                <div class="dash-progress-track" title="Packing List: ${plP}%"><div class="dash-progress-fill fill-packing" style="width:${plP}%"></div></div>
+                <div class="dash-progress-track" title="Packplan: ${ppP}%"><div class="dash-progress-fill fill-packplan" style="width:${ppP}%"></div></div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    renderBreakdownList(el.dashBuyList, buyMap, "dash-buy");
+    renderBreakdownList(el.dashShipToList, shipMap, "");
+    renderBreakdownList(el.dashSeasonList, seasonMap, "");
+
+    // 5. Recent Daily Summary Table
+    const dailyDesc = [...dailyMap.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15);
+    if (dailyDesc.length === 0) {
+      el.dashDailyTable.innerHTML = `<div class="dash-empty">No daily create dates yet.</div>`;
+    } else {
+      el.dashDailyTable.innerHTML = `
+        <table class="dash-mini-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th class="num">PL PO+Item</th>
+              <th class="num">PL Qty</th>
+              <th class="num">PP PO+Item</th>
+              <th class="num">PP Qty</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${dailyDesc
+              .map(
+                (d) => `
+                  <tr>
+                    <td>
+                      <button type="button" class="dash-date-link" data-dash-date="${escapeHtml(d.date)}" data-dash-kind="${d.plPo > 0 ? "pl" : "pp"}" title="View records from ${escapeHtml(d.date)}">${escapeHtml(d.date)}</button>
+                    </td>
+                    <td class="num">${formatNumber(d.plPo)}</td>
+                    <td class="num" style="color:var(--emerald);font-weight:600;">${formatNumber(d.plQty)}</td>
+                    <td class="num">${formatNumber(d.ppPo)}</td>
+                    <td class="num" style="color:var(--primary);font-weight:600;">${formatNumber(d.ppQty)}</td>
+                  </tr>
+                `
+              )
+              .join("")}
+          </tbody>
+        </table>
+      `;
+    }
   }
 
   function updateView() {
@@ -1454,6 +1852,7 @@
     renderTableFoot();
     renderPagination();
     renderSelectionControls();
+    if (state.activeView === "dashboard") renderDashboard();
   }
 
   // ---------------------------------------------------------------------------
@@ -1461,6 +1860,7 @@
   // ---------------------------------------------------------------------------
   function clearAllFilters() {
     el.filterPo.value = "";
+    el.filterBuyNumber.value = "";
     el.filterStyle.value = "";
     el.filterJobNo.value = "";
     el.filterPackingDate.value = "";
@@ -2318,12 +2718,50 @@
       state.page = 1;
       updateView();
     });
-    [el.filterPo, el.filterStyle, el.filterJobNo].forEach((inp) => {
+    [el.filterPo, el.filterBuyNumber, el.filterStyle, el.filterJobNo].forEach((inp) => {
       inp.addEventListener("input", () => {
         syncTopFiltersFromInputs();
         state.page = 1;
         updateView();
       });
+    });
+
+    // View tabs & Dashboard controls
+    el.viewTabs.forEach((tab) => {
+      tab.addEventListener("click", () => switchView(tab.dataset.view));
+    });
+    el.dashBuyFilter.addEventListener("change", () => {
+      state.dashBuyFilter = el.dashBuyFilter.value;
+      renderDashboard();
+    });
+    el.dashMetricBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.dashMetric = btn.dataset.dashMetric;
+        el.dashMetricBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        renderDashboard();
+      });
+    });
+    el.dashBuyList.addEventListener("click", (e) => {
+      const card = e.target.closest("[data-dash-buy]");
+      if (!card) return;
+      clearAllFilters();
+      el.filterBuyNumber.value = card.dataset.dashBuy;
+      syncTopFiltersFromInputs();
+      switchView("table");
+      updateView();
+    });
+    el.dashDailyTable.addEventListener("click", (e) => {
+      const link = e.target.closest("[data-dash-date]");
+      if (!link) return;
+      clearAllFilters();
+      if (link.dataset.dashKind === "pl") {
+        el.filterPackingDate.value = link.dataset.dashDate;
+      } else {
+        el.filterPackplanDate.value = link.dataset.dashDate;
+      }
+      syncTopFiltersFromInputs();
+      switchView("table");
+      updateView();
     });
     [el.filterPackingDate, el.filterPackplanDate, el.filterAbnormal].forEach((sel) => {
       sel.addEventListener("change", () => {
@@ -2412,29 +2850,38 @@
     el.exportCsvBtn.addEventListener("click", exportToCsv);
     el.printBtn.addEventListener("click", () => window.print());
 
+    // Clear Packplan STRICTLY requires selecting row(s) one-by-one or via Select All
     el.clearPackplanBtn.addEventListener("click", () => {
-      const filledCount = state.records.filter(
-        (r) => String(r.packplanNo || "").trim() || String(r.packplanCreateDate || "").trim()
+      const selectedCount = state.selectedIds.size;
+      if (selectedCount === 0) {
+        showToast("Please select row(s) or use Select All first.", "warning");
+        return;
+      }
+      const affectedCount = state.records.filter(
+        (r) =>
+          state.selectedIds.has(r.id) &&
+          (String(r.packplanNo || "").trim() || String(r.packplanCreateDate || "").trim())
       ).length;
-      if (filledCount === 0) {
-        showToast("Packplan NO and Packplan Create Date are already empty.", "info");
+      if (affectedCount === 0) {
+        showToast("Selected row(s) have no Packplan NO or Packplan Create Date to clear.", "info");
         return;
       }
       if (
         !confirm(
-          `Clear Packplan NO & Packplan Create Date from ${formatNumber(filledCount)} row(s)?\n(All other columns including Packing No & Packing List Create Date will stay unchanged.)`
+          `Clear Packplan NO & Packplan Create Date from ${formatNumber(affectedCount)} selected row(s)?\n(Unselected rows and all other columns will stay unchanged.)`
         )
       ) {
         return;
       }
-      state.records = state.records.map((r) => ({
-        ...r,
-        packplanNo: "",
-        packplanCreateDate: "",
-      }));
+      state.records = state.records.map((r) =>
+        state.selectedIds.has(r.id)
+          ? { ...r, packplanNo: "", packplanCreateDate: "" }
+          : r
+      );
+      state.selectedIds.clear();
       saveRecords();
       updateView();
-      showToast(`Cleared Packplan NO & Create Date from ${formatNumber(filledCount)} row(s).`, "success");
+      showToast(`Cleared Packplan NO & Create Date from ${formatNumber(affectedCount)} selected row(s).`, "success");
     });
 
     // Clear Packing List STRICTLY requires selecting row(s) one-by-one or via Select All
